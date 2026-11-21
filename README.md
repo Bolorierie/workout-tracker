@@ -1,0 +1,28 @@
+# Home workout log
+
+A single-page tracker for a home strength plan: two alternating dumbbell workouts (A and B), office-day walks, sleep and mobility, with a Pokémon card pack as the weekly reward.
+
+Open `index.html` in a browser. There is no build step and no server.
+
+## What it does
+
+- **Log:** a day-by-day view of the week. Each exercise shows last session's numbers and today's targets (double progression: same weight, one more rep on the weakest set, then harder once every set hits the top of the range).
+- **This week:** strength workouts, walks of 20+ minutes, brisk walking minutes and nights of 7+ hours of sleep.
+- **Weekly pack:** 3 strength workouts and 3 walks earn a pack, which opens on Sunday. The best pull is searched from real cards.
+- **My pulls:** every pull as a holo card that tilts and shines, with a close-up view and a foil effect matched to the card's rarity.
+- **Colors:** the page accent follows the Pokémon type of the newest colorful pull (or stays classic blue).
+
+## Data
+
+Everything is saved in the browser's local storage, on that device only. Use **Export backup** in the footer now and then; backup files (`workout-log-backup-*.json`) are ignored by git so personal data stays off GitHub.
+
+## Online services
+
+- Card search, card images and rarity: [TCGdex](https://tcgdex.dev) (free, no key).
+- Foil textures: loaded from the pokemon-cards-css repo via jsDelivr.
+
+## Credits and license
+
+The holo foil and shine styles are adapted from [simeydotme/pokemon-cards-css](https://github.com/simeydotme/pokemon-cards-css), which is licensed under GPL-3.0. If this project is ever shared or published, it must be released under GPL-3.0 as well.
+
+Pokémon and card images are © Nintendo / Creatures / GAME FREAK / The Pokémon Company. This is a personal, non-commercial project.

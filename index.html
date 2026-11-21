@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Workout Log</title>
+<style>
+:root{
+  --bg:#f5f4ef;--surface:#ffffff;--surface-2:#f0eee7;--ink:#1d1c1a;--ink-2:#5f5c55;--ink-3:#8e8a82;--line:#e3e0d8;
+  --accent:#2754c5;--accent-soft:#e7edfb;--accent-ink:#ffffff;--good:#1f7f53;--good-soft:#e2f2e9;--warn:#9a5f0c;--warn-soft:#fbf0dc;
+  --shadow:0 1px 2px rgba(25,22,10,.05),0 6px 20px rgba(25,22,10,.04);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121211;--surface:#1b1b19;--surface-2:#252421;--ink:#f0eee8;--ink-2:#aeaaa1;--ink-3:#7c7972;--line:#32302c;
+    --accent:#8aa6ff;--accent-soft:#1d2540;--accent-ink:#0c1124;--good:#62c897;--good-soft:#15291e;--warn:#e3a94f;--warn-soft:#2c2214;
+    --shadow:none;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121211;--surface:#1b1b19;--surface-2:#252421;--ink:#f0eee8;--ink-2:#aeaaa1;--ink-3:#7c7972;--line:#32302c;
+  --accent:#8aa6ff;--accent-soft:#1d2540;--accent-ink:#0c1124;--good:#62c897;--good-soft:#15291e;--warn:#e3a94f;--warn-soft:#2c2214;
+  --shadow:none;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 56px}
+
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 20px;flex-wrap:wrap}
+.eyebrow{margin:0;font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{margin:4px 0 0;font-size:28px;line-height:1.1;letter-spacing:-.02em}
+.weeknav{display:flex;align-items:center;gap:6px}
+#weekRange{min-width:120px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.icon-btn,.text-btn{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.icon-btn{width:38px;font-size:20px;line-height:1}
+.text-btn{padding:0 12px;font-size:14px;font-weight:600}
+.icon-btn:hover,.text-btn:hover{border-color:var(--ink-3)}
+.banner{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:14px}
+
+.col-main{display:grid;gap:10px;min-width:0}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.daybtn{display:flex;flex-direction:column;align-items:center;min-width:0;padding:5px 2px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.daybtn:hover{border-color:var(--ink-3)}
+.daybtn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.dow{font-size:10px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.is-today .dow{color:var(--accent)}
+.dnum{font-size:15px;line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums}
+.dbar{width:44%;height:3px;margin-top:3px;border-radius:2px;background:var(--line)}
+.st-done .dbar{background:var(--good)}
+.st-partial .dbar{background:var(--warn)}
+.st-missed .dbar{background:transparent;border:1px dashed var(--ink-3)}
+.st-rest .dbar{background:transparent}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;margin-top:18px}
+@media (min-width:900px){.grid{grid-template-columns:minmax(0,1fr) 340px}}
+.side{display:grid;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.card h2{margin:0;font-size:17px;letter-spacing:-.01em}
+
+.day-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.day-head h2{font-size:21px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{padding:2px 9px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);font-size:12px;font-weight:600}
+.chip-accent{background:var(--accent-soft);color:var(--accent)}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:var(--surface-2)}
+.seg button{width:40px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--ink-2);font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+
+.block{margin-top:20px}
+.block-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.block-h h3{margin:0;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
+.opt{font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink-3)}
+.tip{margin:0;padding:9px 12px;border-radius:10px;background:var(--surface-2);color:var(--ink-2);font-size:13.5px}
+.tip + .tip{margin-top:6px}
+.lead{margin:0 0 8px;font-size:16px;font-weight:600}
+
+.ex{display:grid;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ex-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ex-name{font-size:16px;font-weight:650}
+.ex-scheme{color:var(--ink-2);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ex-cue{margin-top:-6px;color:var(--ink-3);font-size:12.5px}
+.ex-hint{display:flex;flex-wrap:wrap;gap:2px 8px;margin:0;color:var(--ink-2);font-size:13.5px;font-variant-numeric:tabular-nums}
+.ex-hint b{color:var(--accent)}
+.ex-note{margin:0;padding:7px 10px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-size:13px}
+.ex-note.up{background:var(--good-soft);color:var(--good)}
+.ex-inputs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.num{width:58px;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);text-align:center;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+.num::-webkit-outer-spin-button,.num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.num::placeholder{color:var(--ink-3);font-weight:500}
+.num.hit{border-color:var(--good);background:var(--good-soft)}
+.num:focus,select:focus,textarea:focus,input[type=text]:focus,input[type=date]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.kg{display:inline-flex;align-items:center;gap:5px;margin-right:4px;color:var(--ink-2);font-size:13px}
+.kg .num{width:66px}
+.lvl{height:46px;margin-right:4px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}
+.fill{height:46px;padding:0 12px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--accent);font-size:13px;font-weight:650}
+.fill:hover{border-color:var(--accent)}
+.primary{display:block;width:100%;height:50px;margin-top:16px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:650}
+.primary.is-done{background:var(--good-soft);color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.primary small{margin-left:6px;font-weight:500;opacity:.75}
+
+.walk-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.unit{margin-left:-4px;color:var(--ink-2);font-size:14px}
+.check{display:inline-flex;align-items:center;gap:8px;margin-left:6px;font-size:14px;cursor:pointer}
+input[type=checkbox]{flex:none;width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.check-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check-row span{display:flex;flex-direction:column}
+.check-row small{color:var(--ink-3);font-size:12.5px}
+.sleep{margin-top:14px}
+.sleep .check-row{padding:10px 12px;border:0;border-radius:12px;background:var(--surface-2)}
+textarea{display:block;width:100%;min-height:60px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px;resize:vertical}
+.extras{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.ghost{height:38px;padding:0 12px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--ink-2);font-size:13.5px}
+.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.link{border:0;background:none;color:var(--ink-3);font-size:13px;text-decoration:underline}
+
+.muted{margin:8px 0 0;color:var(--ink-2);font-size:14px}
+.small{font-size:13px}
+.stat{margin-top:14px}
+.stat-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:14px}
+.stat-top b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat-top small{color:var(--ink-3);font-weight:500}
+.bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--accent);transition:width .3s}
+.bar.full i{background:var(--good)}
+
+.pack-main{display:flex;align-items:center;gap:16px}
+.pack-art{flex:none;width:88px;transition:filter .3s,opacity .3s}
+.pack-art svg{display:block;width:100%;height:auto}
+.pack-body{flex:1;min-width:0}
+.pack-status{margin:4px 0 0;font-size:14px;font-weight:600}
+.req{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;color:var(--ink-2);font-size:13.5px}
+.req li{display:flex;justify-content:space-between;gap:8px}
+.req li.ok{color:var(--good)}
+.req b{font-variant-numeric:tabular-nums}
+.is-locked .pack-art,.is-missed .pack-art{filter:grayscale(1);opacity:.45}
+.is-earned .pack-art{filter:saturate(.75)}
+.is-ready .pack-art{animation:wiggle 2.4s ease-in-out infinite}
+@keyframes wiggle{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-5deg)}82%{transform:rotate(5deg)}88%{transform:rotate(-3deg)}94%{transform:rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.is-ready .pack-art{animation:none}}
+.pack .primary{height:44px;margin-top:10px}
+.pull{margin-top:14px}
+.pull label{display:block;margin-bottom:4px;color:var(--ink-2);font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+.combo{position:relative}
+.pull input{width:100%;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:15px}
+.pull input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.pull-msg{min-height:0;margin:6px 0 0;color:var(--ink-3);font-size:12.5px}
+.pull-msg:empty{display:none}
+.cards{position:absolute;z-index:5;top:calc(100% + 4px);left:0;right:0;max-height:320px;margin:0;padding:4px;overflow-y:auto;list-style:none;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.cards li{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:8px;cursor:pointer}
+.cards li[aria-selected="true"],.cards li:hover{background:var(--accent-soft)}
+.cards .thumb{flex:none;width:36px;aspect-ratio:600/825;border-radius:3px;background:var(--surface-2);object-fit:cover}
+.cards li div{display:flex;flex-direction:column;min-width:0}
+.cards b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cards small{color:var(--ink-3);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pack-all{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);color:var(--accent);font-size:14px;font-weight:650;text-decoration:none}
+.pack-all:hover{text-decoration:underline}
+
+.prog{margin:6px 0 0;padding:0;list-style:none}
+.prog li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.prog li:last-child{border-bottom:0}
+.prog li div{display:flex;flex-direction:column;min-width:0}
+.prog b{font-size:14px}
+.prog span{color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums}
+.prog small{color:var(--ink-3);font-size:12px}
+.prog small.up{color:var(--good)}
+.spark{flex:none;width:88px;height:30px}
+.spark polyline{fill:none;stroke:var(--accent);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.spark circle{fill:var(--accent)}
+
+.foot{margin-top:28px;color:var(--ink-2);font-size:13px}
+.foot p{margin:0 0 10px}
+.foot-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.settings{display:flex;flex-wrap:wrap;gap:8px 16px;margin-left:auto}
+.settings label{display:inline-flex;align-items:center;gap:8px}
+.settings input{height:38px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+#usualKg{width:64px;text-align:center}
+/* ---------- celebrations ---------- */
+.confetto{position:fixed;z-index:60;width:8px;height:12px;margin:-6px 0 0 -4px;border-radius:2px;pointer-events:none}
+.toast{position:fixed;z-index:70;left:50%;bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);
+  padding:12px 14px 12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14.5px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);
+  transform:translate(-50%,20px);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.3,1.2),opacity .2s}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.toast button{flex:none;height:32px;padding:0 12px;border:0;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:13.5px;font-weight:700}
+.primary.pop{animation:pop .5s cubic-bezier(.2,.8,.3,1.3)}
+@keyframes pop{0%{transform:scale(.94)}55%{transform:scale(1.04)}100%{transform:scale(1)}}
+.pack.celebrate{animation:ring 1.6s ease-out 2}
+.pack.celebrate .pack-art{animation:wiggle 1.2s ease-in-out 3}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+@media (prefers-reduced-motion:reduce){.primary.pop,.pack.celebrate,.pack.celebrate .pack-art{animation:none}.toast{transition:opacity .2s}}
+.theme-note{margin:10px 0 0;color:var(--ink-3);font-size:12.5px}
+.settings select{height:38px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+
+/* ---------- pages ---------- */
+.views{display:inline-flex;gap:2px;margin-top:12px;padding:3px;border-radius:11px;background:var(--surface-2)}
+.views a{padding:6px 14px;border-radius:8px;color:var(--ink-2);font-size:14px;font-weight:650;text-decoration:none}
+.views a[aria-current="page"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.views .count{margin-left:6px;color:var(--ink-3)}
+.weeknav[hidden]{display:none}
+#pullsView{margin-top:22px}
+.pulls-head h2{margin:0;font-size:21px}
+.pull-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:30px 22px;margin-top:22px}
+.pull-tile{display:grid;align-content:start;gap:12px;margin:0}
+.pull-tile figcaption{display:grid;gap:1px;color:var(--ink-2);font-size:13px}
+.pull-tile figcaption b{color:var(--ink);font-size:14.5px}
+.pull-tile small{color:var(--ink-3);font-size:12px}
+.pull-tile .link{justify-self:start;padding:0;margin-top:4px}
+.pull-blank{display:grid;place-items:center;aspect-ratio:600/825;border:2px dashed var(--line);border-radius:4.55% / 3.5%;color:var(--ink-3);font-size:34px;font-weight:700}
+.empty-pulls{margin-top:18px}
+
+/* ---------- card dialog ---------- */
+#cardDialog{width:min(860px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:20px;background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.45);overflow:auto}
+#cardDialog::backdrop{background:rgba(8,8,12,.75)}
+.dlg{display:grid;grid-template-columns:auto minmax(220px,1fr);gap:32px;align-items:center;padding:32px}
+.dlg .holo{width:min(360px,calc((100dvh - 120px) * .727),calc(100vw - 96px));touch-action:none}
+.dlg-x{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;border:0;border-radius:50%;background:var(--surface-2);font-size:20px;line-height:1}
+.dlg-info h2{margin:4px 0 2px;font-size:24px;letter-spacing:-.01em}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:16px 0;font-size:14px}
+.facts dt{color:var(--ink-3)}
+.facts dd{margin:0}
+.fxsel{display:grid;gap:4px;margin:0 0 6px;color:var(--ink-2);font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+.fxsel select{height:40px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px;font-weight:500;letter-spacing:0;text-transform:none}
+.dlg-info a{display:inline-block;margin-top:10px;color:var(--accent);font-size:14px}
+@media (max-width:700px){
+  .dlg{grid-template-columns:1fr;justify-items:center;gap:20px;padding:24px 16px}
+  .dlg .holo{width:min(300px,calc(100vw - 80px),calc((100dvh - 320px) * .727))}
+  .dlg-info{width:100%}
+}
+
+/* ---------- holo cards ----------
+   The foil and shine effects below are adapted from simeydotme/pokemon-cards-css
+   (https://github.com/simeydotme/pokemon-cards-css, GPL-3.0). Foil textures load from that repo via jsDelivr. */
+.holo{
+  --pointer-x:50%;--pointer-y:50%;--pointer-from-center:0;--pointer-from-top:.5;--pointer-from-left:.5;
+  --card-opacity:0;--rotate-x:0deg;--rotate-y:0deg;--background-x:50%;--background-y:50%;
+  --card-aspect:.7273;--card-radius:4.55% / 3.5%;--card-edge:hsl(47,100%,78%);--glow:hsl(175,100%,90%);
+  --sunpillar-1:hsl(2,100%,73%);--sunpillar-2:hsl(53,100%,69%);--sunpillar-3:hsl(93,100%,69%);
+  --sunpillar-4:hsl(176,100%,76%);--sunpillar-5:hsl(228,100%,74%);--sunpillar-6:hsl(283,100%,73%);
+  --sunpillar-clr-1:var(--sunpillar-1);--sunpillar-clr-2:var(--sunpillar-2);--sunpillar-clr-3:var(--sunpillar-3);
+  --sunpillar-clr-4:var(--sunpillar-4);--sunpillar-clr-5:var(--sunpillar-5);--sunpillar-clr-6:var(--sunpillar-6);
+  --grain:url("https://cdn.jsdelivr.net/gh/simeydotme/pokemon-cards-css@acb1197633e749a1fba4412231db2f6581586d00/public/img/grain.webp");
+  --glitter:url("https://cdn.jsdelivr.net/gh/simeydotme/pokemon-cards-css@acb1197633e749a1fba4412231db2f6581586d00/public/img/glitter.png");
+  --glittersize:25%;--foil:none;--imgsize:cover;--space:5%;--angle:133deg;--foil-brightness:.55;
+  --red:#f80e35;--yellow:#eedf10;--green:#21e985;--blue:#0dbde9;--violet:#c929f1;
+  --clip:inset(9.85% 8% 52.85% 8%);
+  --clip-invert:polygon(0% 0%,100% 0%,100% 100%,0% 100%,0 47.15%,91.5% 47.15%,91.5% 9.85%,8% 9.85%,8% 47.15%,0 50%);
+  --clip-trainer:inset(14.5% 8.5% 48.2% 8.5%);
+  display:block;position:relative;aspect-ratio:var(--card-aspect);border-radius:var(--card-radius);perspective:600px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.holo.big{cursor:grab}
+.holo:focus-visible{outline:none}
+.holo[data-type="fire"]{--glow:hsl(9,81%,59%)}
+.holo[data-type="water"]{--glow:hsl(192,97%,60%)}
+.holo[data-type="grass"]{--glow:hsl(96,81%,65%)}
+.holo[data-type="lightning"]{--glow:hsl(54,87%,63%);--foil-brightness:.7}
+.holo[data-type="psychic"]{--glow:hsl(281,62%,58%)}
+.holo[data-type="fighting"]{--glow:rgb(145,90,39)}
+.holo[data-type="darkness"]{--glow:hsl(189,77%,27%);--foil-brightness:.8}
+.holo[data-type="metal"]{--glow:hsl(184,20%,70%);--foil-brightness:.6}
+.holo[data-type="dragon"]{--glow:hsl(51,60%,35%)}
+.holo[data-type="fairy"]{--glow:hsl(323,100%,89%)}
+.holo__rotator{display:grid;width:100%;border-radius:var(--card-radius);transform:rotateY(var(--rotate-x)) rotateX(var(--rotate-y));transform-style:preserve-3d;will-change:transform;
+  box-shadow:0 10px 20px -5px rgba(0,0,0,.55),0 2px 15px -5px rgba(0,0,0,.55);transition:box-shadow .4s ease}
+.holo:hover .holo__rotator,.holo:focus-visible .holo__rotator,.holo.big .holo__rotator{
+  box-shadow:0 0 3px -1px #fff,0 0 3px 1px var(--card-edge),0 0 12px 2px var(--glow),0 10px 20px -5px #000,0 0 40px -30px var(--glow),0 0 50px -20px var(--glow)}
+.holo__rotator>*{display:grid;grid-area:1/1;width:100%;aspect-ratio:var(--card-aspect);border-radius:var(--card-radius);overflow:hidden;pointer-events:none;transform-style:preserve-3d}
+.holo__rotator img{display:block;height:auto;background:var(--surface-2);transform:translate3d(0,0,.01px)}
+.holo__shine{z-index:3;transform:translateZ(1px);background:transparent;background-size:cover;background-position:center;
+  filter:brightness(.85) contrast(2.75) saturate(.65);mix-blend-mode:color-dodge;opacity:var(--card-opacity)}
+.holo__shine:before,.holo__shine:after{grid-area:1/1;border-radius:var(--card-radius);transform:translateZ(1px);
+  --sunpillar-clr-1:var(--sunpillar-5);--sunpillar-clr-2:var(--sunpillar-6);--sunpillar-clr-3:var(--sunpillar-1);
+  --sunpillar-clr-4:var(--sunpillar-2);--sunpillar-clr-5:var(--sunpillar-3);--sunpillar-clr-6:var(--sunpillar-4)}
+.holo__shine:after{transform:translateZ(1.2px);
+  --sunpillar-clr-1:var(--sunpillar-6);--sunpillar-clr-2:var(--sunpillar-1);--sunpillar-clr-3:var(--sunpillar-2);
+  --sunpillar-clr-4:var(--sunpillar-3);--sunpillar-clr-5:var(--sunpillar-4);--sunpillar-clr-6:var(--sunpillar-5)}
+.holo__glare{transform:translateZ(1.41px);opacity:var(--card-opacity);mix-blend-mode:overlay;
+  background-image:radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsla(0,0%,100%,.8) 10%,hsla(0,0%,100%,.65) 20%,hsla(0,0%,0%,.5) 90%)}
+.holo__glare:after{grid-area:1/1}
+@media (prefers-reduced-motion:reduce){.holo__rotator{transform:none}}
+
+/* Holo: a rainbow foil in the art box only (classic holo rares). */
+.holo[data-fx="holo"] .holo__shine{
+  --scanlines-space:1px;--scanlines-light:#666;--scanlines-dark:#000;--bars:3%;--bar-color:hsla(0,0%,70%,1);--bar-bg:hsla(0,0%,0%,1);
+  clip-path:var(--clip);
+  background-image:
+    repeating-linear-gradient(110deg,var(--violet),var(--blue),var(--green),var(--yellow),var(--red),var(--violet),var(--blue),var(--green),var(--yellow),var(--red),var(--violet),var(--blue),var(--green),var(--yellow),var(--red)),
+    repeating-linear-gradient(90deg,var(--scanlines-dark) calc(var(--scanlines-space)*0),var(--scanlines-dark) calc(var(--scanlines-space)*2),var(--scanlines-light) calc(var(--scanlines-space)*2),var(--scanlines-light) calc(var(--scanlines-space)*4));
+  background-position:calc(((50% - var(--background-x))*2.6) + 50%) calc(((50% - var(--background-y))*3.5) + 50%),center center;
+  background-size:400% 400%,cover;background-blend-mode:overlay;filter:brightness(1.1) contrast(1.1) saturate(1.2);mix-blend-mode:color-dodge}
+.holo[data-fx="holo"] .holo__shine:before{content:"";
+  background-image:
+    repeating-linear-gradient(90deg,var(--bar-bg) calc(var(--bars)*2),var(--bar-color) calc(var(--bars)*3),var(--bar-bg) calc(var(--bars)*3.5),var(--bar-color) calc(var(--bars)*4),var(--bar-bg) calc(var(--bars)*5),var(--bar-bg) calc(var(--bars)*14)),
+    repeating-linear-gradient(90deg,var(--bar-bg) calc(var(--bars)*2),var(--bar-color) calc(var(--bars)*3),var(--bar-bg) calc(var(--bars)*3.5),var(--bar-color) calc(var(--bars)*4),var(--bar-bg) calc(var(--bars)*5),var(--bar-bg) calc(var(--bars)*10));
+  background-position:calc((((50% - var(--background-x))*1.65) + 50%) + (var(--background-y)*.5)) var(--background-x),calc((((50% - var(--background-x))*-.9) + 50%) - (var(--background-y)*.75)) var(--background-y);
+  background-size:200% 200%,200% 200%;background-blend-mode:screen;filter:brightness(1.15) contrast(1.1);mix-blend-mode:hard-light}
+.holo[data-fx="holo"] .holo__shine:after{content:"";
+  background-image:radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsla(0,0%,90%,.8) 0%,hsla(0,0%,78%,.1) 25%,hsl(0,0%,0%) 90%);
+  background-position:center;background-size:cover;mix-blend-mode:luminosity;filter:brightness(.6) contrast(4)}
+.holo[data-fx="holo"] .holo__glare{opacity:calc(var(--card-opacity)*.8);filter:brightness(.8) contrast(1.5);mix-blend-mode:overlay}
+.holo[data-fx="holo"] .holo__glare:after{content:"";clip-path:var(--clip);
+  background-image:radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsl(180,100%,95%) 5%,hsla(0,0%,39%,.25) 55%,hsla(0,0%,0%,.36) 110%);
+  mix-blend-mode:overlay;filter:brightness(.6) contrast(3)}
+.holo[data-fx="holo"][data-cat="trainer"] .holo__shine,.holo[data-fx="holo"][data-cat="trainer"] .holo__glare:after{clip-path:var(--clip-trainer)}
+
+/* Reverse holo: foil everywhere except the art box. */
+.holo[data-fx="reverse"] .holo__shine{clip-path:var(--clip-invert);
+  background-image:radial-gradient(circle at var(--pointer-x) var(--pointer-y),#fff 5%,#000 50%,#fff 80%),linear-gradient(-45deg,#000 15%,#fff,#000 85%);
+  background-blend-mode:soft-light,difference;background-size:120% 120%,200% 200%;
+  background-position:center center,calc(100%*var(--pointer-from-left)) calc(100%*var(--pointer-from-top));
+  filter:brightness(var(--foil-brightness)) contrast(1.5) saturate(1);mix-blend-mode:color-dodge;opacity:calc((1.5*var(--card-opacity)) - var(--pointer-from-center))}
+.holo[data-fx="reverse"] .holo__glare{opacity:var(--card-opacity);filter:brightness(.7) contrast(1.5);
+  background-image:radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsla(0,0%,100%,.8) 10%,hsla(0,0%,100%,.5) 20%,hsla(0,0%,0%,.75) 90%)}
+.holo[data-fx="reverse"] .holo__glare:after{content:"";clip-path:var(--clip);opacity:var(--card-opacity);filter:brightness(1) contrast(1.5);
+  background-image:radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsl(0,0%,100%) 10%,hsla(0,0%,100%,.5) 20%,hsla(0,0%,0%,.5) 120%)}
+
+/* Rainbow shine: the full-card sheen of ex / V / VMAX / VSTAR cards. */
+.holo[data-fx="v"] .holo__shine,.holo[data-fx="v"] .holo__shine:after{--imgsize:500px;
+  background-image:var(--grain),
+    repeating-linear-gradient(0deg,var(--sunpillar-clr-1) calc(var(--space)*1),var(--sunpillar-clr-2) calc(var(--space)*2),var(--sunpillar-clr-3) calc(var(--space)*3),var(--sunpillar-clr-4) calc(var(--space)*4),var(--sunpillar-clr-5) calc(var(--space)*5),var(--sunpillar-clr-6) calc(var(--space)*6),var(--sunpillar-clr-1) calc(var(--space)*7)),
+    repeating-linear-gradient(var(--angle),#0e152e 0%,hsl(180,10%,60%) 3.8%,hsl(180,29%,66%) 4.5%,hsl(180,10%,60%) 5.2%,#0e152e 10%,#0e152e 12%),
+    radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsla(0,0%,0%,.1) 12%,hsla(0,0%,0%,.15) 20%,hsla(0,0%,0%,.25) 120%);
+  background-blend-mode:screen,hue,hard-light;background-size:var(--imgsize) 100%,200% 700%,300% 100%,200% 100%;
+  background-position:center,0% var(--background-y),var(--background-x) var(--background-y),var(--background-x) var(--background-y)}
+.holo[data-fx="v"] .holo__shine{filter:brightness(.7) contrast(2) saturate(.5)}
+.holo[data-fx="v"] .holo__shine:after{content:"";
+  background-position:center,0% var(--background-y),calc(var(--background-x)*-1) calc(var(--background-y)*-1),var(--background-x) var(--background-y);
+  background-size:var(--imgsize) 100%,200% 400%,195% 100%,200% 100%;filter:brightness(1) contrast(2.5) saturate(1.75);mix-blend-mode:soft-light}
+.holo[data-fx="v"] .holo__glare{opacity:calc(var(--card-opacity)*.5);mix-blend-mode:hard-light;filter:brightness(.9) contrast(1.75);
+  background-image:radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsl(0,0%,100%) 0%,hsla(210,3%,54%,.33) 45%,hsla(0,0%,20%,.9) 130%)}
+
+/* Full-art texture: etched illusion foil for full arts and illustration rares. */
+.holo[data-fx="fullart"] .holo__shine,.holo[data-fx="fullart"] .holo__shine:after{
+  --foil:url("https://cdn.jsdelivr.net/gh/simeydotme/pokemon-cards-css@acb1197633e749a1fba4412231db2f6581586d00/public/img/illusion.png");--imgsize:33%;
+  background-image:var(--foil),
+    repeating-linear-gradient(0deg,var(--sunpillar-clr-1) calc(var(--space)*1),var(--sunpillar-clr-2) calc(var(--space)*2),var(--sunpillar-clr-3) calc(var(--space)*3),var(--sunpillar-clr-4) calc(var(--space)*4),var(--sunpillar-clr-5) calc(var(--space)*5),var(--sunpillar-clr-6) calc(var(--space)*6),var(--sunpillar-clr-1) calc(var(--space)*7)),
+    repeating-linear-gradient(var(--angle),#0e152e 0%,hsl(180,10%,60%) 3.8%,hsl(180,29%,66%) 4.5%,hsl(180,10%,60%) 5.2%,#0e152e 10%,#0e152e 12%),
+    radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsla(0,0%,0%,.1) 12%,hsla(0,0%,0%,.15) 20%,hsla(0,0%,0%,.25) 120%);
+  background-position:center center,0% var(--background-y),calc(var(--background-x) + (var(--background-y)*.2)) var(--background-y),var(--background-x) var(--background-y);
+  background-blend-mode:exclusion,hue,hard-light;background-size:var(--imgsize),200% 700%,300% 100%,200% 100%;
+  filter:brightness(calc((var(--pointer-from-center)*.3) + .35)) contrast(2) saturate(1.5)}
+.holo[data-fx="fullart"] .holo__shine:after{content:"";
+  background-position:center center,0% var(--background-y),calc((var(--background-x) + (var(--background-y)*.2))*-1) calc(var(--background-y)*-1),var(--background-x) var(--background-y);
+  background-size:var(--imgsize),200% 400%,195% 100%,200% 100%;filter:brightness(calc((var(--pointer-from-center)*.5) + .8)) contrast(1.6) saturate(1.4);mix-blend-mode:exclusion}
+.holo[data-fx="fullart"] .holo__glare{background-size:120% 150%;background-position:center;mix-blend-mode:hard-light;filter:brightness(1) contrast(1.2) saturate(1);opacity:calc(var(--card-opacity)*.75);
+  background-image:radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsl(0,0%,75%) 5%,hsl(200,5%,35%) 60%,hsl(320,40%,10%) 150%)}
+
+/* Rainbow rare: pastel glitter foil over the whole card. */
+.holo[data-fx="rainbow"] .holo__shine{
+  --foil:url("https://cdn.jsdelivr.net/gh/simeydotme/pokemon-cards-css@acb1197633e749a1fba4412231db2f6581586d00/public/img/illusion-mask.png");--imgsize:33%;
+  --r-clr-1:hsl(0,57%,37%);--r-clr-2:hsl(40,53%,39%);--r-clr-3:hsl(90,60%,35%);--r-clr-4:hsl(180,60%,35%);--r-clr-5:hsl(180,60%,35%);--r-clr-6:hsl(210,57%,39%);--r-clr-7:hsl(280,55%,31%);
+  background-image:linear-gradient(-45deg,var(--r-clr-1),var(--r-clr-5)),var(--glitter),
+    linear-gradient(-30deg,var(--r-clr-1),var(--r-clr-2),var(--r-clr-3),var(--r-clr-4),var(--r-clr-5),var(--r-clr-6),var(--r-clr-7),var(--r-clr-1),var(--r-clr-2),var(--r-clr-3),var(--r-clr-4),var(--r-clr-5),var(--r-clr-6),var(--r-clr-7),var(--r-clr-1),var(--r-clr-2),var(--r-clr-3),var(--r-clr-4),var(--r-clr-5),var(--r-clr-6),var(--r-clr-7),var(--r-clr-1));
+  background-blend-mode:luminosity,soft-light;background-size:200% 200%,var(--glittersize) var(--glittersize),400% 400%;
+  background-position:calc(25% + (50%*var(--pointer-from-left))) calc(25% + (50%*var(--pointer-from-top))),center center,calc(25% + (var(--pointer-x)/2)) calc(25% + (var(--pointer-y)/2));
+  filter:brightness(calc((var(--pointer-from-center)*.25) + .6)) contrast(2.2) saturate(.75)}
+.holo[data-fx="rainbow"] .holo__shine:after{content:"";
+  background-image:var(--glitter),
+    linear-gradient(-60deg,var(--r-clr-1),var(--r-clr-2),var(--r-clr-3),var(--r-clr-4),var(--r-clr-5),var(--r-clr-6),var(--r-clr-7),var(--r-clr-1),var(--r-clr-2),var(--r-clr-3),var(--r-clr-4),var(--r-clr-5),var(--r-clr-6),var(--r-clr-7),var(--r-clr-1),var(--r-clr-2),var(--r-clr-3),var(--r-clr-4),var(--r-clr-5),var(--r-clr-6),var(--r-clr-7),var(--r-clr-1));
+  background-blend-mode:soft-light;background-size:var(--glittersize) var(--glittersize),400% 400%;background-position:center center,var(--pointer-x) var(--pointer-y);
+  filter:brightness(calc((var(--pointer-from-center)*.3) + .55)) contrast(2) saturate(1);mix-blend-mode:color-dodge}
+.holo[data-fx="rainbow"] .holo__shine:before{content:"";background-image:var(--foil);background-size:var(--imgsize);background-position:center center;
+  filter:brightness(2.5) contrast(1);opacity:calc((var(--pointer-from-center) + .4)*.6);mix-blend-mode:darken}
+.holo[data-fx="rainbow"] .holo__glare{filter:brightness(.9) contrast(1.75);opacity:calc(var(--pointer-from-center)*.9);mix-blend-mode:hard-light;
+  background-image:radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsl(0,0%,80%),hsla(187,10%,85%,.25) 30%,hsl(197,6%,25%) 120%)}
+
+/* Gold glitter: hyper rares and other gold cards. */
+.holo[data-fx="gold"] .holo__shine{
+  --shift:1px;--foil:url("https://cdn.jsdelivr.net/gh/simeydotme/pokemon-cards-css@acb1197633e749a1fba4412231db2f6581586d00/public/img/geometric.png");--imgsize:33%;
+  background-image:var(--glitter),var(--glitter),
+    conic-gradient(var(--sunpillar-clr-4),var(--sunpillar-clr-5),var(--sunpillar-clr-6),var(--sunpillar-clr-1),var(--sunpillar-clr-4)),
+    radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsla(150,0%,0%,.98) 10%,hsla(0,0%,95%,.15) 90%);
+  background-size:var(--glittersize) var(--glittersize),var(--glittersize) var(--glittersize),cover,cover;
+  background-position:45% 45%,55% 55%,center center,center center;background-blend-mode:soft-light,hard-light,overlay;mix-blend-mode:color-dodge;
+  filter:brightness(calc((var(--pointer-from-center)*.3) + .2)) contrast(2) saturate(.75)}
+.holo[data-fx="gold"] .holo__shine:before{content:"";
+  background-image:var(--foil),linear-gradient(45deg,hsl(46,95%,50%),hsl(52,100%,69%)),radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsla(10,20%,90%,.95) 10%,hsl(0,0%,0%) 70%);
+  background-size:var(--imgsize),cover,cover;background-position:center center;background-blend-mode:hard-light,multiply;mix-blend-mode:lighten;
+  filter:brightness(1.25) contrast(1.25) saturate(.35);opacity:.8}
+.holo[data-fx="gold"] .holo__shine:after{content:"";background-image:var(--glitter);background-size:var(--glittersize) var(--glittersize);
+  background-position:calc(50% - ((var(--shift)*2)*var(--pointer-from-left)) + var(--shift)) calc(50% - ((var(--shift)*2)*var(--pointer-from-top)) + var(--shift));
+  filter:brightness(calc((var(--pointer-from-center)*.6) + .6)) contrast(1.5);mix-blend-mode:overlay}
+.holo[data-fx="gold"] .holo__glare{filter:brightness(1.3) contrast(1.5);mix-blend-mode:hard-light;
+  background-image:radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),hsla(45,8%,80%,.3) 0%,hsl(22,15%,12%) 180%)}
+
+@media (max-width:520px){
+  .pull-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}
+  h1{font-size:24px}
+  .card{padding:16px}
+  .num{width:54px}
+  .settings{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow" id="weekLabel">Week 1</p>
+      <h1>Home workout log</h1>
+      <nav class="views" aria-label="Pages"><a href="#log" data-view="log">Log</a><a href="#pulls" data-view="pulls">My pulls<span class="count" id="pullCount"></span></a></nav>
+    </div>
+    <div class="weeknav">
+      <button class="icon-btn" id="prevWeek" aria-label="Previous week">&#8249;</button>
+      <span id="weekRange"></span>
+      <button class="icon-btn" id="nextWeek" aria-label="Next week">&#8250;</button>
+      <button class="text-btn" id="todayBtn">Today</button>
+    </div>
+  </header>
+  <div class="banner" id="storageBanner" hidden>This browser isn't saving anything (private window or blocked storage). Use <b>Export backup</b> before you close the page.</div>
+
+  <div id="logView">
+    <main class="grid">
+      <div class="col-main">
+        <nav class="strip" id="strip" aria-label="Days of the week"></nav>
+        <section class="card" id="day" aria-live="off"></section>
+      </div>
+      <aside class="side">
+        <section class="card" id="week"></section>
+        <section class="card pack" id="pack"></section>
+        <section class="card" id="progress"></section>
+      </aside>
+    </main>
+  </div>
+  <section id="pullsView" aria-label="My pulls" hidden></section>
+  <dialog id="cardDialog" aria-label="Card close-up"></dialog>
+
+  <footer class="foot">
+    <p>Everything is saved in this browser, on this device only. Export a backup every few weeks so a cleared browser can't wipe your history.</p>
+    <div class="foot-row">
+      <button class="text-btn" id="exportBtn">Export backup</button>
+      <button class="text-btn" id="importBtn">Import backup</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <div class="settings">
+        <label>Usual dumbbell <input type="text" inputmode="decimal" id="usualKg"> kg</label>
+        <label>Week 1 started <input type="date" id="startDate"></label>
+        <label>Colors <select id="themeSel"><option value="pull">From my newest pull</option><option value="classic">Classic blue</option></select></label>
+      </div>
+    </div>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+const KEY = 'home-workout-log/v1';
+const DEFAULT_START = '2026-10-26';
+const DEFAULT_KG = 4.7;
+
+// kind: kg = weight per dumbbell, level = push-up surface, body = bodyweight reps, hold = seconds.
+// up: what to do once every set reaches the top of the range (overrides the default advice).
+// Light dumbbells (4.7 kg max), so dumbbell moves use 12–20 reps and the legs get one-leg versions.
+const STACK = 'One dumbbell: stack all the plates on it (about 7.7 kg) if they fit and the lock closes tight';
+const EX = {
+  gobletSquat:   { name: 'Tempo goblet squat', sets: 3, min: 12, max: 20, kind: 'kg', cue: `3 s down, 1 s pause at the bottom. ${STACK}` },
+  inclinePushup: { name: 'Incline push-up', sets: 3, min: 5, max: 12, kind: 'level', cue: 'Chest, shoulders, triceps' },
+  oneArmRow:     { name: 'One-arm dumbbell row', sets: 3, min: 12, max: 20, kind: 'kg', per: '/ arm', cue: `Back and biceps. ${STACK}` },
+  rdl:           { name: 'Dumbbell Romanian deadlift', sets: 3, min: 12, max: 20, kind: 'kg', cue: 'Hamstrings and glutes' },
+  shoulderPress: { name: 'Dumbbell shoulder press', sets: 2, min: 12, max: 20, kind: 'kg', cue: 'Shoulders and triceps' },
+  deadBug:       { name: 'Dead bug', sets: 2, min: 8, max: 10, kind: 'body', per: '/ side', cue: 'Core stability' },
+  splitSquat:    { name: 'Bulgarian split squat', sets: 3, min: 8, max: 15, kind: 'kg', per: '/ leg', cue: 'Back foot on a sofa or chair, a dumbbell in each hand. Hold a wall at first if you wobble',
+                   up: 'Top of the range. Wear a backpack packed tight with books and restart at 8.' },
+  floorPress:    { name: 'Dumbbell floor press', sets: 3, min: 12, max: 20, kind: 'kg', cue: 'Chest and triceps' },
+  tableRow:      { name: 'Table row', sets: 3, min: 6, max: 12, kind: 'body', cue: 'Under a heavy table, pull your chest to the edge. Push down hard on the edge first; if it shifts at all, do one-arm rows instead',
+                   up: 'Top of the range. Walk your feet further out so your body is straighter, and restart at 6.' },
+  singleLegRdl:  { name: 'Single-leg RDL', sets: 3, min: 8, max: 12, kind: 'kg', per: '/ leg', cue: `Dumbbell in the opposite hand, hips square. Touch a wall for balance if needed. ${STACK}`,
+                   up: 'Top of the range. Hold a dumbbell in each hand and restart at 8.' },
+  lateralRaise:  { name: 'Dumbbell lateral raise', sets: 2, min: 12, max: 20, kind: 'kg', cue: 'Side shoulders' },
+  pushupNeg:     { name: 'Push-up negatives', sets: 3, min: 3, max: 5, kind: 'body', cue: 'Start at the top of a floor push-up, lower over 3–5 s, drop to your knees, reset',
+                   up: 'Top of the range. Try one full floor push-up at the start of each set.' },
+  // Retired from workout B. Kept so earlier logs still show in Progress.
+  reverseLunge:  { name: 'Dumbbell reverse lunge', sets: 3, min: 8, max: 10, kind: 'kg', per: '/ leg', cue: 'Legs and glutes' },
+  twoArmRow:     { name: 'Two-arm dumbbell row', sets: 3, min: 10, max: 12, kind: 'kg', cue: 'Back' },
+  plank:         { name: 'Plank', sets: 2, min: 30, max: 45, kind: 'hold', cue: 'Core. Form over time' },
+};
+const WORKOUTS = {
+  A: ['gobletSquat', 'inclinePushup', 'oneArmRow', 'rdl', 'shoulderPress', 'deadBug'],
+  B: ['splitSquat', 'floorPress', 'tableRow', 'singleLegRdl', 'lateralRaise', 'pushupNeg'],
+};
+const LEVELS = ['Wall', 'Countertop', 'Table / desk', 'Sturdy chair', 'Low step', 'Floor'];
+const OFFICE_TIP = "Office day. If you're wiped, drop one set from each exercise rather than staying up late.";
+
+// Mon..Sun. slot = which of the week's three lifts lands here.
+// Lifts on Monday and both remote days; office days carry the walks; Saturday is for chores.
+const SCHED = [
+  { place: 'Office', slot: 0, walk: 'Office walk', tip: OFFICE_TIP },
+  { place: 'Office', walk: 'Office walk', mobility: true },
+  { place: 'Remote', slot: 1 },
+  { place: 'Remote', slot: 2, tip: 'Second lifting day in a row. If your legs are still sore from yesterday, do 2 sets instead of 3 on the leg moves.' },
+  { place: 'Office', walk: 'Office walk' },
+  { place: 'Home', rest: true, label: 'Chores', restNote: 'No workout today. Chores keep you moving, and that counts.' },
+  { place: 'Home', rest: true },
+];
+const LIFT_DAYS = SCHED.flatMap((d, i) => ('slot' in d ? [i] : []));
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const SHORT = { month: 'short', day: 'numeric' };
+const LONG = { weekday: 'long', month: 'short', day: 'numeric' };
+const STATUS_LABEL = { done: 'done', partial: 'partly done', todo: 'to do', missed: 'missed', rest: 'rest day' };
+
+// ---------- dates (local, YYYY-MM-DD) ----------
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const weekday = s => (parse(s).getDay() + 6) % 7;
+const mondayOf = s => addDays(s, -weekday(s));
+const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const todayStr = () => ymd(new Date());
+const fmt = (s, opts) => parse(s).toLocaleDateString('en-US', opts);
+const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = id => document.getElementById(id);
+const parseKg = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null; };
+
+// ---------- storage ----------
+let storageOK = true;
+function normalize(v) {
+  v = v && typeof v === 'object' ? v : {};
+  return {
+    start: isDate(v.start) ? mondayOf(v.start) : DEFAULT_START,
+    kg: typeof v.kg === 'number' && v.kg >= 0 ? v.kg : DEFAULT_KG,
+    days: v.days && typeof v.days === 'object' ? v.days : {},
+    packs: v.packs && typeof v.packs === 'object' ? v.packs : {},
+    theme: v.theme === 'classic' ? 'classic' : 'pull',
+  };
+}
+function load() {
+  try {
+    localStorage.setItem(KEY + ':probe', '1');
+    localStorage.removeItem(KEY + ':probe');
+    const raw = localStorage.getItem(KEY);
+    if (raw) return normalize(JSON.parse(raw));
+  } catch (e) { storageOK = false; }
+  return normalize({});
+}
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { storageOK = false; $('storageBanner').hidden = false; }
+}
+
+let db = load();
+let sel = todayStr();
+
+const peek = s => db.days[s] || {};
+const rec = s => db.days[s] || (db.days[s] = {});
+
+// ---------- plan ----------
+const weekNum = s => Math.floor(daysBetween(db.start, mondayOf(s)) / 7) + 1;
+const rotation = n => (n % 2 === 0 ? ['B', 'A', 'B'] : ['A', 'B', 'A']);
+const phase = n => (n <= 2 ? 'Learn the moves' : n <= 4 ? 'Add reps' : n <= 8 ? 'Add weight' : 'Keep climbing');
+
+function planFor(s) {
+  const p = { ...SCHED[weekday(s)] };
+  p.w = 'slot' in p ? rotation(weekNum(s))[p.slot] : null;
+  const r = peek(s);
+  if (r.w) p.w = r.w;
+  return p;
+}
+const planLabel = p => (p.w ? 'Lift ' + p.w : p.walk ? 'Walk' : p.label || 'Rest');
+const walkMin = r => (r.walk && +r.walk.min) || 0;
+
+function dayStatus(s) {
+  const p = planFor(s), r = peek(s), req = [];
+  if (p.w) req.push(!!r.done);
+  if (p.walk) req.push(walkMin(r) >= 20);
+  if (!req.length) return 'rest';
+  const n = req.filter(Boolean).length;
+  if (n === req.length) return 'done';
+  if (n) return 'partial';
+  return s < todayStr() ? 'missed' : 'todo';
+}
+
+function weekStats(mon) {
+  const st = { strength: 0, walks: 0, brisk: 0, sleep: 0 };
+  for (let i = 0; i < 7; i++) {
+    const r = peek(addDays(mon, i)), m = walkMin(r);
+    if (r.done) st.strength++;
+    if (m >= 20) st.walks++;
+    if (m && r.walk.brisk !== false) st.brisk += m;
+    if (r.sleep) st.sleep++;
+  }
+  return st;
+}
+
+// The first scheduled lift of this week that isn't done yet, for "moved a workout here".
+function missingWorkout(s) {
+  const mon = mondayOf(s);
+  for (const off of LIFT_DAYS) {
+    const d = addDays(mon, off);
+    if (d !== s && !peek(d).done) return planFor(d).w;
+  }
+  return 'A';
+}
+
+// ---------- progression ----------
+function history(id) {
+  return Object.keys(db.days).sort().flatMap(date => {
+    const e = db.days[date].ex && db.days[date].ex[id];
+    if (!e || !Array.isArray(e.reps) || !e.reps.some(v => v != null)) return [];
+    return [{ date, kg: e.kg ?? null, lvl: e.lvl ?? null, nums: e.reps }];
+  });
+}
+const lastBefore = (id, s) => history(id).filter(h => h.date < s).pop() || null;
+
+// Double progression: same weight, +1 rep on the weakest set each session.
+// When every set reaches the top of the range, go heavier (or harder) and restart at the bottom.
+function target(id, last) {
+  const x = EX[id];
+  if (x.kind === 'hold') {
+    const owned = last && last.nums.every(v => (v || 0) >= x.max);
+    return { reps: Array(x.sets).fill(x.max), note: owned ? `You own this. Keep ${x.max} s with a flat, tight body. No need to go longer.` : `Build to ${x.max} s, then stop adding time.` };
+  }
+  if (!last) return { reps: Array(x.sets).fill(x.min), note: `First time logging this: aim for ${x.min} clean reps a set.` };
+  const got = Array.from({ length: x.sets }, (_, i) => Math.min(last.nums[i] ?? x.min, x.max));
+  if (got.every(v => v >= x.max)) {
+    const note = x.up || {
+      kg: `Top of the range on every set. Make it harder without more weight: take 3 s to lower each rep, and restart at ${x.min}.`,
+      level: `Top of the range. Move to the next lower surface and restart at ${x.min}.`,
+      body: 'Top of the range. Slow every rep down and pause 2 s at full reach.',
+    }[x.kind];
+    return { reps: Array(x.sets).fill(x.kind === 'body' && !x.up ? x.max : x.min), note, up: true };
+  }
+  // Below the range (a rough day, or the range just changed): build back to the bottom first.
+  if (got.some(v => v < x.min)) return { reps: got.map(v => Math.max(v, x.min)), note: `Aim for at least ${x.min} a set.` };
+  const next = got.slice();
+  next[next.indexOf(Math.min(...next))]++;
+  return { reps: next, note: null };
+}
+
+// ---------- render: header + strip ----------
+function renderHeader() {
+  const mon = mondayOf(sel), n = weekNum(sel);
+  $('weekLabel').textContent = n >= 1 ? `Week ${n} · ${phase(n)}` : 'Before week 1';
+  $('weekRange').textContent = `${fmt(mon, SHORT)} – ${fmt(addDays(mon, 6), SHORT)}`;
+  $('startDate').value = db.start;
+  $('usualKg').value = db.kg;
+  $('storageBanner').hidden = storageOK;
+  $('pullCount').textContent = openedPacks().length || '';
+  $('themeSel').value = db.theme;
+  applyTypeTheme();
+}
+
+// ---------- type theme ----------
+// The page accent follows the Pokémon type of your newest pull. [light accent, dark accent, text on dark accent];
+// every pair is at least 4.5:1 against the page surfaces and the soft tints.
+const TYPE_THEME = {
+  fire: ['#b03a0a', '#ff8a5c', '#2a0e00'], water: ['#0369a1', '#5cc0ff', '#00172a'], grass: ['#2a7019', '#7fd36a', '#0b2205'],
+  lightning: ['#806000', '#f2c94c', '#241a00'], psychic: ['#7e3bb5', '#c79bff', '#1d0b33'], fighting: ['#9a4a1b', '#e0975f', '#2a1405'],
+  darkness: ['#1f6170', '#6fc3d1', '#071c21'], metal: ['#56606b', '#b4c0cc', '#161b21'], dragon: ['#7a6512', '#d9bd5a', '#211a00'],
+  fairy: ['#b8336f', '#ff9cc9', '#2e0a1b'],
+};
+(() => {
+  const css = Object.entries(TYPE_THEME).map(([t, [l, d, ink]]) =>
+    `:root[data-tt="${t}"]{--accent:${l};--accent-ink:#fff;--accent-soft:color-mix(in srgb,${l} 12%,var(--surface))}`
+    + `@media (prefers-color-scheme:dark){:root:not([data-theme="light"])[data-tt="${t}"]{--accent:${d};--accent-ink:${ink};--accent-soft:color-mix(in srgb,${d} 16%,var(--surface))}}`
+    + `:root[data-theme="dark"][data-tt="${t}"]{--accent:${d};--accent-ink:${ink};--accent-soft:color-mix(in srgb,${d} 16%,var(--surface))}`).join('\n');
+  const s = document.createElement('style');
+  s.textContent = css;
+  document.head.appendChild(s);
+})();
+const cardType = c => String((c && Array.isArray(c.types) && c.types[0]) || '').toLowerCase();
+// Newest opened pack whose card has a color type. Trainers (no type) and Colorless cards are skipped,
+// so the colors come from your newest colorful pull, or stay classic blue.
+function themePull() {
+  return openedPacks().map(k => db.packs[k]).find(p => cardImg(p.card) && TYPE_THEME[cardType(p.card)]) || null;
+}
+function applyTypeTheme() {
+  const p = db.theme === 'pull' ? themePull() : null, root = document.documentElement;
+  if (p) root.dataset.tt = cardType(p.card); else delete root.dataset.tt;
+}
+
+function renderStrip() {
+  const mon = mondayOf(sel), t = todayStr();
+  $('strip').innerHTML = DOW.map((dow, i) => {
+    const s = addDays(mon, i), p = planFor(s), st = dayStatus(s);
+    return `<button class="daybtn st-${st}${s === t ? ' is-today' : ''}" data-date="${s}" aria-pressed="${s === sel}"
+      aria-label="${fmt(s, LONG)}, ${planLabel(p)}, ${STATUS_LABEL[st]}">
+      <span class="dow">${dow}</span><span class="dnum">${parse(s).getDate()}</span>
+      <span class="dbar"></span></button>`;
+  }).join('');
+}
+
+// ---------- render: day ----------
+function exBlock(id, s) {
+  const x = EX[id], e = (peek(s).ex || {})[id] || {}, last = lastBefore(id, s), t = target(id, last);
+  const u = x.kind === 'hold' ? ' s' : '';
+  const scheme = `${x.sets} × ${x.min}–${x.max}${u}${x.per ? ' ' + x.per : ''}`;
+  let hint = '';
+  if (last) {
+    const lastTxt = last.nums.map(v => v ?? '–').join(' · ') + u
+      + (x.kind === 'kg' && last.kg != null ? ` @ ${last.kg} kg` : '')
+      + (x.kind === 'level' && last.lvl ? ` · ${esc(last.lvl)}` : '');
+    hint = `<p class="ex-hint"><span>Last (${fmt(last.date, SHORT)}): ${lastTxt}</span>`
+      + (t.up || x.kind === 'hold' ? '' : `<span>→ today <b>${t.reps.join(' · ')}</b></span>`) + `</p>`;
+  }
+  const note = t.note ? `<p class="ex-note${t.up ? ' up' : ''}">${t.note}</p>` : '';
+
+  let extra = '';
+  if (x.kind === 'kg') {
+    // Grey placeholder = last weight for this exercise, else the usual dumbbell. Left empty, it's logged as that.
+    const usual = last && last.kg != null ? last.kg : db.kg;
+    extra = `<label class="kg"><input class="num" type="text" inputmode="decimal" data-kg value="${e.kg ?? ''}" placeholder="${usual}" aria-label="${x.name} weight in kg">kg</label>`;
+  } else if (x.kind === 'level') {
+    const lvl = e.lvl || (last && last.lvl) || 'Countertop';
+    extra = `<select class="lvl" data-lvl aria-label="Push-up surface">${LEVELS.map(l => `<option${l === lvl ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  }
+  const sets = t.reps.map((goal, i) => {
+    const v = (e.reps || [])[i] ?? '';
+    const hit = v !== '' && +v >= goal;
+    return `<input class="num${hit ? ' hit' : ''}" type="number" inputmode="numeric" min="0" max="999" data-set="${i}" value="${v}" placeholder="${goal}" aria-label="${x.name}, set ${i + 1}, ${x.kind === 'hold' ? 'seconds' : 'reps'}">`;
+  }).join('');
+
+  return `<div class="ex" data-ex="${id}">
+    <div class="ex-top"><span class="ex-name">${x.name}</span><span class="ex-scheme">${scheme}</span></div>
+    <div class="ex-cue">${x.cue}</div>
+    ${hint}${note}
+    <div class="ex-inputs">${extra}${sets}<button class="fill" data-act="fill" title="Fill empty sets with today's target">Use target</button></div>
+  </div>`;
+}
+
+function checkRow(attr, key, label, sub, on) {
+  return `<label class="check-row"><input type="checkbox" ${attr}="${key}"${on ? ' checked' : ''}><span><b>${label}</b><small>${sub}</small></span></label>`;
+}
+
+function renderDay() {
+  const s = sel, p = planFor(s), r = peek(s);
+  let h = `<div class="day-head"><div><h2>${fmt(s, LONG)}</h2><div class="chips"><span class="chip">${p.place}</span>`
+    + (s === todayStr() ? '<span class="chip chip-accent">Today</span>' : '') + `</div></div>`;
+  if (p.w) h += `<div class="seg" role="group" aria-label="Which workout">`
+    + ['A', 'B'].map(v => `<button data-act="w" data-v="${v}" aria-pressed="${p.w === v}">${v}</button>`).join('') + `</div>`;
+  h += `</div>`;
+
+  const night = `${fmt(addDays(s, -1), { weekday: 'short' })} night → ${fmt(s, { weekday: 'short' })} morning`;
+  h += `<div class="sleep">` + checkRow('data-flag', 'sleep', `Slept 7h+ · ${night}`, "Your plan's #1 priority. Tick it when you wake up.", r.sleep) + `</div>`;
+
+  if (p.rest && !p.w) {
+    h += `<div class="block"><p class="lead">${p.label || 'Rest'} day.</p><p class="tip">${p.restNote || "No structured training. A gentle walk is fine, and there's no need to make up missed sessions."}</p></div>`;
+  }
+
+  if (p.w) {
+    h += `<div class="block"><div class="block-h"><h3>Strength ${p.w}</h3>`
+      + ('slot' in p ? '' : '<button class="link" data-act="unmove">Remove</button>') + `</div>
+      <p class="tip">Warm up 5 min: march in place, arm circles, easy squats. Rest 60–90 s between sets. End each set 1–3 reps short of your limit. If the last reps feel easy, keep going.</p>`
+      + (p.tip ? `<p class="tip">${p.tip}</p>` : '')
+      // Plus anything logged that day that's no longer in the workout (e.g. before the B swap).
+      + [...WORKOUTS[p.w], ...Object.keys(r.ex || {}).filter(id => EX[id] && !WORKOUTS[p.w].includes(id))]
+        .map(id => exBlock(id, s)).join('')
+      + `<button class="primary${r.done ? ' is-done' : ''}" data-act="done">${r.done ? 'Workout done ✓<small>tap to undo</small>' : 'Finish workout'}</button></div>`;
+  }
+
+  if (p.walk || r.walk) {
+    const w = r.walk || {};
+    h += `<div class="block" data-walk><div class="block-h"><h3>${p.walk || 'Walk'}</h3></div>
+      <div class="walk-row">
+        <input class="num" type="number" inputmode="numeric" min="0" max="600" data-walk-min value="${w.min ?? ''}" placeholder="30" aria-label="Walk minutes"><span class="unit">min</span>
+        <label class="check"><input type="checkbox" data-walk-brisk${w.brisk === false ? '' : ' checked'}>Brisk pace</label>
+      </div>
+      <p class="tip">Brisk means you can talk but couldn't sing. A 30-minute brisk walk is real cardio, so it counts.</p></div>`;
+  }
+
+  if (p.mobility) {
+    h += `<div class="block"><div class="block-h"><h3>Mobility <span class="opt">· optional</span></h3></div>`
+      + checkRow('data-flag', 'mob', '10 min at home', 'Hips 3 min · shoulders 3 min · stretching 4 min', r.mob) + `</div>`;
+  }
+
+  const extras = [];
+  if (!p.w) extras.push('<button class="ghost" data-act="move">Moved a workout here? Log strength</button>');
+  if (!p.walk && !r.walk) extras.push('<button class="ghost" data-act="addwalk">Log a walk</button>');
+  if (extras.length) h += `<div class="extras">${extras.join('')}</div>`;
+
+  h += `<div class="block"><textarea data-note rows="2" placeholder="Notes: energy, form, anything worth remembering">${esc(r.note || '')}</textarea></div>`;
+
+  $('day').innerHTML = h;
+}
+
+// ---------- render: side ----------
+function renderWeek() {
+  const mon = mondayOf(sel), st = weekStats(mon), rot = rotation(weekNum(sel));
+  // Each bar starts where it was last drawn for this week, then slides to its new value.
+  const row = (label, val, max, unit = '') => {
+    const pct = Math.min(100, Math.round(val / max * 100)), key = mon + label, from = barWas.get(key) ?? pct;
+    barWas.set(key, pct);
+    return `<div class="stat"><div class="stat-top"><span>${label}</span><b>${val}${unit}<small> / ${max}${unit}</small></b></div>
+      <div class="bar${val >= max ? ' full' : ''}"><i style="width:${from}%" data-to="${pct}"></i></div></div>`;
+  };
+  requestAnimationFrame(() => requestAnimationFrame(() =>
+    $('week').querySelectorAll('[data-to]').forEach(i => { i.style.width = i.dataset.to + '%'; })));
+  $('week').innerHTML = `<h2>This week</h2>
+    <p class="muted small">Lifts: ${LIFT_DAYS.map(i => `${DOW[i]} ${rot[SCHED[i].slot]}`).join(' · ')}. Walks on your office days.</p>`
+    + row('Strength workouts', st.strength, 3)
+    + row('Walks of 20+ min', st.walks, 3)
+    + row('Brisk walking', st.brisk, 90, ' min')
+    + row('Nights with 7h+ sleep', st.sleep, 7);
+}
+
+function packSVG(n) {
+  let d = 'M10 18';
+  for (let x = 10; x < 110; x += 10) d += ` L${x + 5} 10 L${x + 10} 18`;
+  d += ' L110 142';
+  for (let x = 110; x > 10; x -= 10) d += ` L${x - 5} 150 L${x - 10} 142`;
+  d += ' Z';
+  const star = Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? 11 : 26;
+    return `${(60 + rad * Math.cos(a)).toFixed(1)},${(72 + rad * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+  return `<svg viewBox="0 0 120 160" aria-hidden="true">
+    <defs>
+      <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc94d"/><stop offset=".38" stop-color="#ff6f9f"/><stop offset=".68" stop-color="#6f8fff"/><stop offset="1" stop-color="#3fcfae"/></linearGradient>
+      <clipPath id="packclip"><path d="${d}"/></clipPath>
+    </defs>
+    <path d="${d}" fill="url(#foil)"/>
+    <g clip-path="url(#packclip)"><polygon points="28,0 46,0 18,160 0,160" fill="#fff" opacity=".18"/><polygon points="54,0 60,0 32,160 26,160" fill="#fff" opacity=".14"/></g>
+    <rect x="10" y="24" width="100" height="4" fill="#fff" opacity=".4"/><rect x="10" y="132" width="100" height="4" fill="#fff" opacity=".4"/>
+    <polygon points="${star}" fill="#fff" opacity=".94"/>
+    <text x="60" y="121" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="800" letter-spacing="2" fill="#fff">WEEK ${n >= 1 ? n : '–'}</text>
+  </svg>`;
+}
+
+// ---------- cards (TCGdex: free, no key) ----------
+const TCG = 'https://api.tcgdex.net/v2/en';
+// Only trust image URLs from TCGdex, since saved pulls can also come from an imported backup.
+const cardImg = c => (c && typeof c.img === 'string' && /^https:\/\/assets\.tcgdex\.net\/[\w./-]+$/.test(c.img) ? c.img : null);
+const cardLabel = c => `${c.name} · ${c.set} #${c.num}`;
+
+// Foil effect per rarity (TCGdex rarity names, lowercased). Anything unknown with "holo" in it gets the classic holo.
+const FX = { none: 'No foil', holo: 'Holo (art box)', reverse: 'Reverse holo', v: 'Rainbow shine', fullart: 'Full-art texture', rainbow: 'Rainbow rare', gold: 'Gold glitter' };
+const FX_RARITY = {
+  'rare holo': 'holo', 'holo rare': 'holo', 'rare holo lv.x': 'holo', 'rare prime': 'holo', 'legend': 'holo', 'promo': 'holo', 'classic collection': 'holo',
+  'double rare': 'v', 'holo rare v': 'v', 'holo rare vmax': 'v', 'holo rare vstar': 'v', 'ace spec rare': 'v',
+  'ultra rare': 'fullart', 'full art trainer': 'fullart', 'illustration rare': 'fullart', 'special illustration rare': 'fullart',
+  'shiny ultra rare': 'fullart', 'shiny rare v': 'fullart', 'shiny rare vmax': 'fullart', 'mega attack rare': 'fullart', 'pikachu rare': 'fullart',
+  'secret rare': 'rainbow', 'amazing rare': 'rainbow', 'radiant rare': 'rainbow', 'futuristic rare': 'rainbow', 'rgb rare': 'rainbow',
+  'hyper rare': 'gold', 'mega hyper rare': 'gold', 'crown': 'gold', 'shiny rare': 'gold',
+};
+const autoFx = c => { const r = ((c && c.rarity) || '').toLowerCase(); return FX_RARITY[r] || (r.includes('holo') ? 'holo' : 'none'); };
+const fxFor = p => (p.fx && FX[p.fx] ? p.fx : autoFx(p.card));
+
+// size: 'sm' (weekly pack), 'md' (pulls grid), 'lg' (close-up). Small and medium open the close-up.
+function holoCard(mon, size) {
+  const p = db.packs[mon], c = p.card, img = cardImg(c);
+  const type = String((Array.isArray(c.types) && c.types[0]) || '').toLowerCase().replace(/[^a-z]/g, '');
+  const cat = String(c.cat || '').toLowerCase() === 'trainer' ? 'trainer' : 'pokemon';
+  const open = size === 'lg' ? '' : ` data-open="${mon}" role="button" tabindex="0" aria-label="Look closer at ${esc(c.name)}"`;
+  return `<div class="holo${size === 'lg' ? ' big' : ''}" data-fx="${fxFor(p)}" data-type="${type}" data-cat="${cat}"${open}>`
+    + `<div class="holo__rotator"><img src="${esc(img)}/${size === 'sm' ? 'low' : 'high'}.webp" alt="${size === 'lg' ? esc(c.name) : ''}" width="600" height="825"${size === 'lg' ? '' : ' loading="lazy"'}>`
+    + `<div class="holo__shine"></div><div class="holo__glare"></div></div></div>`;
+}
+
+function packArt(mon) {
+  const p = db.packs[mon] || {};
+  return p.opened && cardImg(p.card) ? holoCard(mon, 'sm') : packSVG(weekNum(mon));
+}
+
+// Rarity, type and illustrator come from the full card record; fetched once per card, then saved.
+const detailTried = new Set();
+async function ensureDetails(mon) {
+  const c = db.packs[mon] && db.packs[mon].card;
+  if (!cardImg(c) || c.rarity !== undefined || detailTried.has(c.id)) return false;
+  detailTried.add(c.id);
+  try {
+    const r = await fetch(`${TCG}/cards/${encodeURIComponent(c.id)}`);
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json(), now = db.packs[mon] && db.packs[mon].card;
+    if (!now || now.id !== c.id) return false;
+    Object.assign(now, {
+      rarity: typeof d.rarity === 'string' ? d.rarity : null,
+      types: Array.isArray(d.types) ? d.types.filter(t => typeof t === 'string') : [],
+      cat: typeof d.category === 'string' ? d.category : null,
+      illustrator: typeof d.illustrator === 'string' ? d.illustrator : null,
+    });
+    save();
+    applyTypeTheme();
+    if (mondayOf(sel) === mon && view === 'log' && !$('pack').contains(document.activeElement)) renderPack();
+    return true;
+  } catch (_) { return false; }
+}
+
+// ---------- holo interaction ----------
+// Each card eases toward a target (pointer position, or rest) and writes the CSS variables the foil layers read.
+const REST = { rx: 0, ry: 0, gx: 50, gy: 50, o: 0, bx: 50, by: 50 };
+const holoState = new WeakMap();
+const clamp = (v, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, v));
+function holoTo(el, t, ease = 0.14) {
+  let s = holoState.get(el);
+  if (!s) holoState.set(el, (s = { cur: { ...REST }, tgt: { ...REST }, raf: 0 }));
+  Object.assign(s.tgt, t);
+  s.ease = ease;
+  if (!s.raf) s.raf = requestAnimationFrame(() => holoTick(el, s));
+}
+function holoTick(el, s) {
+  let moving = false;
+  for (const k in s.cur) {
+    const d = s.tgt[k] - s.cur[k];
+    if (Math.abs(d) > 0.02) { s.cur[k] += d * s.ease; moving = true; } else s.cur[k] = s.tgt[k];
+  }
+  const c = s.cur, st = el.style;
+  st.setProperty('--pointer-x', c.gx.toFixed(2) + '%');
+  st.setProperty('--pointer-y', c.gy.toFixed(2) + '%');
+  st.setProperty('--pointer-from-center', Math.min(1, Math.hypot(c.gx - 50, c.gy - 50) / 50).toFixed(3));
+  st.setProperty('--pointer-from-top', (c.gy / 100).toFixed(3));
+  st.setProperty('--pointer-from-left', (c.gx / 100).toFixed(3));
+  st.setProperty('--card-opacity', c.o.toFixed(3));
+  st.setProperty('--rotate-x', c.rx.toFixed(2) + 'deg');
+  st.setProperty('--rotate-y', c.ry.toFixed(2) + 'deg');
+  st.setProperty('--background-x', c.bx.toFixed(2) + '%');
+  st.setProperty('--background-y', c.by.toFixed(2) + '%');
+  s.raf = moving && el.isConnected ? requestAnimationFrame(() => holoTick(el, s)) : 0;
+}
+function holoPoint(el, x, y) {
+  holoTo(el, { gx: x, gy: y, o: 1, bx: 37 + x * 0.26, by: 33 + y * 0.34, rx: -(x - 50) / 3.5, ry: (y - 50) / 3.5 });
+}
+// A slow circle of light, so the foil shows without touching the card.
+function sweep(el) {
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el._live = false;
+  let t = 0;
+  const id = setInterval(() => {
+    t += 0.07;
+    if (el._live || !el.isConnected) return clearInterval(id);
+    if (t > Math.PI * 2) { clearInterval(id); holoTo(el, REST, 0.06); return; }
+    holoPoint(el, 50 + Math.sin(t) * 42, 50 - Math.cos(t) * 42);
+  }, 30);
+}
+document.addEventListener('pointermove', e => {
+  const el = e.target.closest && e.target.closest('.holo');
+  // On touch screens, small cards let the page scroll; only the close-up follows your finger.
+  if (!el || (e.pointerType !== 'mouse' && !el.classList.contains('big'))) return;
+  el._live = true;
+  const r = el.getBoundingClientRect();
+  holoPoint(el, clamp((e.clientX - r.left) / r.width * 100), clamp((e.clientY - r.top) / r.height * 100));
+});
+document.addEventListener('pointerout', e => {
+  const el = e.target.closest && e.target.closest('.holo');
+  if (el && !el.contains(e.relatedTarget)) holoTo(el, REST, 0.06);
+});
+
+// ---------- close-up ----------
+let dlgMon = null;
+function renderDialog() {
+  const mon = dlgMon, p = db.packs[mon], c = p.card;
+  const auto = FX[autoFx(c)];
+  $('cardDialog').innerHTML = `<button class="dlg-x" data-close aria-label="Close">×</button>
+    <div class="dlg"><div>${holoCard(mon, 'lg')}</div><div class="dlg-info">
+      <p class="eyebrow">Week ${weekNum(mon)} pull</p>
+      <h2>${esc(c.name)}</h2>
+      <p class="muted">${esc(c.set)} · #${esc(c.num)}</p>
+      <dl class="facts">${c.rarity ? `<dt>Rarity</dt><dd>${esc(c.rarity)}</dd>` : ''}${c.illustrator ? `<dt>Illustrator</dt><dd>${esc(c.illustrator)}</dd>` : ''}<dt>Opened</dt><dd>${p.at ? fmt(p.at, LONG) : '—'}</dd></dl>
+      <label class="fxsel">Foil effect<select data-fx>${['', ...Object.keys(FX)].map(k =>
+        `<option value="${k}"${(p.fx || '') === k ? ' selected' : ''}>${k ? FX[k] : `Match the rarity (${auto})`}</option>`).join('')}</select></label>
+      <p class="muted small">Move your mouse over the card, or drag a finger across it, to tilt it in the light.</p>
+      <a href="${esc(cardImg(c))}/high.png" target="_blank" rel="noopener">Open the full-size image</a>
+    </div></div>`;
+}
+function openCard(mon) {
+  if (!db.packs[mon] || !cardImg(db.packs[mon].card)) return;
+  dlgMon = mon;
+  renderDialog();
+  const d = $('cardDialog');
+  if (!d.open) d.showModal();
+  sweep(d.querySelector('.holo'));
+  ensureDetails(mon).then(ok => {
+    if (!ok || dlgMon !== mon) return;
+    renderDialog(); sweep($('cardDialog').querySelector('.holo'));
+    if (view === 'pulls') renderPulls();
+  });
+}
+$('cardDialog').addEventListener('click', e => {
+  if (e.target === e.currentTarget || e.target.closest('[data-close]')) $('cardDialog').close();
+});
+$('cardDialog').addEventListener('close', () => { dlgMon = null; $('cardDialog').innerHTML = ''; });
+$('cardDialog').addEventListener('change', e => {
+  if (!e.target.matches('[data-fx]') || !dlgMon) return;
+  const p = db.packs[dlgMon];
+  if (e.target.value) p.fx = e.target.value; else delete p.fx;
+  save();
+  const h = $('cardDialog').querySelector('.holo');
+  h.dataset.fx = fxFor(p);
+  sweep(h);
+  const art = mondayOf(sel) === dlgMon && $('pack').querySelector('.pack-art');
+  if (art) art.innerHTML = packArt(dlgMon);
+  if (view === 'pulls') renderPulls();
+});
+document.addEventListener('click', e => {
+  const h = e.target.closest('[data-open]');
+  if (h) openCard(h.dataset.open);
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-open]')) { e.preventDefault(); openCard(e.target.dataset.open); }
+});
+
+// ---------- pulls page ----------
+const openedPacks = () => Object.keys(db.packs).filter(k => db.packs[k] && db.packs[k].opened).sort().reverse();
+function renderPulls() {
+  const keys = openedPacks(), shown = keys.filter(k => cardImg(db.packs[k].card)).length;
+  let h = `<div class="pulls-head"><h2>My pulls</h2>`;
+  if (!keys.length) {
+    h += `</div><div class="card empty-pulls"><p class="lead">No pulls yet.</p><p class="muted">Finish 3 strength workouts and 3 walks of 20+ minutes in a week to earn a pack. It opens on Sunday.</p></div>`;
+  } else {
+    h += `<p class="muted">${keys.length} pack${keys.length === 1 ? '' : 's'} opened${shown < keys.length ? `, ${keys.length - shown} still without a card picked` : ''}. Hover a card to see it shine, or tap it to look closer.</p></div>`
+      + `<div class="pull-grid">${keys.map(k => {
+        const p = db.packs[k], c = p.card, meta = `Week ${weekNum(k)}${p.at ? ' · ' + fmt(p.at, SHORT) : ''}`;
+        if (cardImg(c)) {
+          return `<figure class="pull-tile">${holoCard(k, 'md')}<figcaption><b>${esc(c.name)}</b><span>${esc(c.set)} · #${esc(c.num)}</span>`
+            + `<small>${meta}${c.rarity ? ' · ' + esc(c.rarity) : ''}</small></figcaption></figure>`;
+        }
+        return `<figure class="pull-tile"><div class="pull-blank" aria-hidden="true">?</div><figcaption><b>${esc(p.pull || 'Nothing logged')}</b>`
+          + `<small>${meta}</small><button class="link" data-goto="${k}">Find this card</button></figcaption></figure>`;
+      }).join('')}</div>`;
+  }
+  $('pullsView').innerHTML = h;
+  Promise.all(keys.map(ensureDetails)).then(r => { if (r.some(Boolean) && view === 'pulls') renderPulls(); });
+}
+$('pullsView').addEventListener('click', e => {
+  const b = e.target.closest('[data-goto]');
+  if (!b) return;
+  const mon = b.dataset.goto, t = todayStr();
+  sel = mondayOf(t) === mon ? t : addDays(mon, 6);
+  location.hash = 'log';
+  route();
+  const i = $('pullInput');
+  if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); }
+});
+
+let view = null;
+function route() {
+  const v = location.hash === '#pulls' ? 'pulls' : 'log';
+  if (v === view) return;
+  view = v;
+  $('logView').hidden = v !== 'log';
+  $('pullsView').hidden = v !== 'pulls';
+  document.querySelector('.weeknav').hidden = v !== 'log';
+  document.querySelectorAll('.views a').forEach(a => {
+    if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  if (v === 'pulls') { renderHeader(); renderPulls(); } else render();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+// Sets come back oldest first, so their index doubles as a release order for sorting.
+let setsReq = null;
+function getSets() {
+  if (!setsReq) {
+    setsReq = fetch(`${TCG}/sets`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(list => new Map(list.map((s, i) => [s.id, { name: s.name, i }])))
+      .catch(() => { setsReq = null; return new Map(); });
+  }
+  return setsReq;
+}
+
+const searchCache = new Map();
+async function cardsNamed(name, signal) {
+  const key = name.toLowerCase();
+  if (!searchCache.has(key)) {
+    const [sets, cards] = await Promise.all([
+      getSets(),
+      fetch(`${TCG}/cards?name=${encodeURIComponent(name)}`, { signal }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    ]);
+    searchCache.set(key, cards.flatMap(c => {
+      const setId = c.id.slice(0, c.id.length - c.localId.length - 1);
+      // Skip TCG Pocket (the phone game): those cards don't come in real packs.
+      if ((c.image || '').includes('/tcgp/') || /^(?:[AB]\d+[a-z]?|P-[AB])$/.test(setId)) return [];
+      const s = sets.get(setId);
+      return [{ id: c.id, name: c.name, num: c.localId, set: s ? s.name : setId, img: c.image || null, order: s ? s.i : -1 }];
+    }).sort((a, b) => b.order - a.order));
+  }
+  return searchCache.get(key);
+}
+// "pikachu", "charizard ex", with a card number ("charizard ex 125", "#125/197"),
+// or with set words after the name ("pikachu ex prismatic"): if the whole text matches no card name,
+// drop words from the end and use them to narrow by set instead.
+async function searchCards(q, signal) {
+  let text = q.trim(), num = null;
+  const m = text.match(/^(.+?)\s+#?(\d+)(?:\/\d+)?$/);
+  if (m && m[1].trim().length >= 2) { text = m[1].trim(); num = parseInt(m[2], 10); }
+  const words = text.split(/\s+/);
+  for (let n = words.length; n >= Math.max(1, words.length - 3); n--) {
+    const name = words.slice(0, n).join(' ');
+    if (name.length < 2) break;
+    let list = (await cardsNamed(name, signal)).filter(c => num == null || parseInt(c.num, 10) === num);
+    if (!list.length) continue;
+    const rest = words.slice(n).map(w => w.toLowerCase()).filter(w => w.length > 2);
+    const bySet = list.filter(c => rest.some(w => c.set.toLowerCase().includes(w)));
+    return (bySet.length ? bySet : list).slice(0, 40);
+  }
+  return [];
+}
+
+function renderPack() {
+  const mon = mondayOf(sel), st = weekStats(mon), p = db.packs[mon] || {}, n = weekNum(mon);
+  const sun = addDays(mon, 6), t = todayStr();
+  const earned = st.strength >= 3 && st.walks >= 3;
+  const state = p.opened ? 'opened' : earned ? (t >= sun ? 'ready' : 'earned') : (t > sun ? 'missed' : 'locked');
+  const req = `<ul class="req">
+    <li class="${st.strength >= 3 ? 'ok' : ''}"><span>3 strength workouts</span><b>${Math.min(st.strength, 3)}/3</b></li>
+    <li class="${st.walks >= 3 ? 'ok' : ''}"><span>3 walks of 20+ min</span><b>${Math.min(st.walks, 3)}/3</b></li></ul>`;
+  const body = {
+    locked: `<p class="pack-status">Earn this week's pack</p>${req}`,
+    earned: `<p class="pack-status">Earned! It opens on Sunday.</p>${req}`,
+    ready: `<p class="pack-status">Earned. Time to open it.</p><button class="primary" data-act="open">Open your pack</button>`,
+    opened: `<p class="pack-status">Opened${p.at ? ' ' + fmt(p.at, SHORT) : ''}.</p>`
+      + `<p class="muted small" id="pullHint">${cardImg(p.card) ? 'Tap the card to look closer.' : 'Search below for the best card you pulled.'}</p>`,
+    missed: `<p class="pack-status">No pack this week.</p><p class="muted small">That's okay. A new one is up for grabs every Monday.</p>${req}`,
+  }[state];
+  const pull = state !== 'opened' ? '' : `<div class="pull">
+      <label for="pullInput">Best pull</label>
+      <div class="combo"><input id="pullInput" type="text" data-pull maxlength="80" autocomplete="off" spellcheck="false"
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pullList"
+        value="${esc(p.pull || '')}" placeholder="Search a card, e.g. Pikachu"><ul class="cards" id="pullList" role="listbox" aria-label="Matching cards" hidden></ul></div>
+      <p class="pull-msg" id="pullMsg" aria-live="polite"></p></div>`;
+  $('pack').className = `card pack is-${state}`;
+  $('pullCount').textContent = openedPacks().length || '';
+  const all = openedPacks().length, tp = db.theme === 'pull' && themePull();
+  const more = all ? `<a class="pack-all" href="#pulls">See all ${all} pull${all === 1 ? '' : 's'} <span aria-hidden="true">→</span></a>` : '';
+  const note = tp ? `<p class="theme-note">Page colors: ${esc(cardType(tp.card))} type, from your ${esc(tp.card.name)}.</p>` : '';
+  $('pack').innerHTML = `<div class="pack-main"><div class="pack-art">${packArt(mon)}</div><div class="pack-body"><h2>Weekly pack</h2>${body}</div></div>${pull}${more}${note}`;
+}
+
+function spark(pts) {
+  const W = 88, H = 30, P = 3;
+  if (pts.length < 2) return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><circle cx="${W - P}" cy="${H / 2}" r="2.5"/></svg>`;
+  const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1;
+  const xy = pts.map((v, i) => [P + i * (W - 2 * P) / (pts.length - 1), hi === lo ? H / 2 : H - P - (v - lo) / span * (H - 2 * P)]);
+  const [lx, ly] = xy[xy.length - 1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${xy.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ')}"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.5"/></svg>`;
+}
+
+function renderProgress() {
+  const rows = Object.keys(EX).map(id => [id, history(id)]).filter(([, h]) => h.length);
+  if (!rows.length) {
+    $('progress').innerHTML = `<h2>Progress</h2><p class="muted">Log your first workout and every exercise shows up here with its trend.</p>`;
+    return;
+  }
+  $('progress').innerHTML = `<h2>Progress</h2><ul class="prog">${rows.map(([id, h]) => {
+    const x = EX[id], first = h[0], last = h[h.length - 1];
+    const total = e => e.nums.reduce((a, b) => a + (b || 0), 0);
+    const score = e => (x.kind === 'kg' && e.kg ? total(e) * e.kg : total(e));
+    let delta = `${h.length} session${h.length > 1 ? 's' : ''}`, up = false;
+    if (h.length > 1) {
+      const dk = (last.kg || 0) - (first.kg || 0), dr = total(last) - total(first);
+      const dl = LEVELS.indexOf(last.lvl) - LEVELS.indexOf(first.lvl);
+      if (x.kind === 'kg' && dk > 0) { delta = `+${+dk.toFixed(2)} kg since your first session`; up = true; }
+      else if (x.kind === 'level' && first.lvl && dl > 0) { delta = `Moved down to: ${last.lvl}`; up = true; }
+      else if (dr > 0) { delta = `+${dr}${x.kind === 'hold' ? ' s' : ' reps'} since your first session`; up = true; }
+    }
+    const now = last.nums.map(v => v ?? '–').join(' · ') + (x.kind === 'hold' ? ' s' : '')
+      + (x.kind === 'kg' && last.kg != null ? ` @ ${last.kg} kg` : '') + (x.kind === 'level' && last.lvl ? ` · ${last.lvl}` : '');
+    return `<li><div><b>${x.name}</b><span>${esc(now)}</span><small class="${up ? 'up' : ''}">${esc(delta)}</small></div>${spark(h.slice(-12).map(score))}</li>`;
+  }).join('')}</ul>`;
+}
+
+function renderSide() { renderWeek(); renderPack(); renderProgress(); }
+function refresh() { renderStrip(); renderSide(); }
+function render() { renderHeader(); renderStrip(); renderDay(); renderSide(); }
+
+// ---------- celebrations ----------
+const barWas = new Map();
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const earnedPack = mon => { const st = weekStats(mon); return st.strength >= 3 && st.walks >= 3; };
+const celebrated = new Set(); // one "pack earned" party per week per visit, even if a walk is retyped
+
+function burst(el, count = 28) {
+  if (!el || calm()) return;
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2754c5';
+  const colors = [accent, accent, '#ffc94d', '#ff6f9f', '#6f8fff', '#3fcfae'];
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement('i');
+    s.className = 'confetto';
+    s.style.cssText = `left:${cx}px;top:${cy}px;background:${colors[i % colors.length]}`;
+    document.body.appendChild(s);
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3, v = 90 + Math.random() * 170;
+    const dx = Math.cos(a) * v, dy = Math.sin(a) * v, spin = (Math.random() - 0.5) * 720;
+    s.animate([
+      { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${dx * 0.7}px,${dy * 0.7}px) rotate(${spin / 2}deg)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx}px,${dy + 220}px) rotate(${spin}deg)`, opacity: 0 },
+    ], { duration: 1000 + Math.random() * 500, easing: 'cubic-bezier(.15,.6,.35,1)' }).onfinish = () => s.remove();
+  }
+}
+
+let toastTimer = 0;
+function toast(text, action) {
+  const t = $('toast');
+  t.innerHTML = `<span>${esc(text)}</span>` + (action ? `<button type="button">${esc(action.label)}</button>` : '');
+  if (action) t.querySelector('button').onclick = () => { hideToast(); action.run(); };
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, action ? 5000 : 3000);
+}
+function hideToast() { $('toast').classList.remove('show'); }
+
+function celebratePack(mon) {
+  if (celebrated.has(mon) || mondayOf(todayStr()) !== mon) return false; // only live, this-week moments
+  celebrated.add(mon);
+  const pack = $('pack'), opensNow = todayStr() >= addDays(mon, 6);
+  pack.classList.remove('celebrate'); void pack.offsetWidth; pack.classList.add('celebrate');
+  setTimeout(() => pack.classList.remove('celebrate'), 3400);
+  burst(pack.querySelector('.pack-art'), 60);
+  const r = pack.getBoundingClientRect(), visible = r.top < innerHeight && r.bottom > 0;
+  toast(opensNow ? 'Pack earned! It’s ready to open.' : 'Pack earned! It opens on Sunday.',
+    visible ? null : { label: 'See pack', run: () => pack.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'center' }) });
+  return true;
+}
+// Call with whether the pack was earned before an edit; throws the party if this edit earned it.
+function afterEdit(wasEarned) {
+  const mon = mondayOf(sel);
+  return !wasEarned && earnedPack(mon) && celebratePack(mon);
+}
+function celebrateWorkout() {
+  const btn = document.querySelector('#day [data-act="done"]');
+  if (btn) { btn.classList.add('pop'); burst(btn, 30); }
+  const n = weekStats(mondayOf(sel)).strength;
+  toast(n >= 3 ? `Workout done. That’s ${n} this week!` : `Workout done. ${n} of 3 this week.`);
+}
+
+// ---------- events ----------
+function saveEx(blk) {
+  const r = rec(sel), sets = [...blk.querySelectorAll('[data-set]')];
+  const e = { reps: sets.map(i => (i.value === '' ? null : Math.max(0, Math.round(+i.value)))) };
+  const kg = blk.querySelector('[data-kg]'), lvl = blk.querySelector('[data-lvl]');
+  if (kg) e.kg = parseKg(kg.value) ?? parseKg(kg.placeholder);
+  if (lvl) e.lvl = lvl.value;
+  (r.ex = r.ex || {})[blk.dataset.ex] = e;
+  sets.forEach(i => i.classList.toggle('hit', i.value !== '' && +i.value >= +i.placeholder));
+}
+
+$('day').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]');
+  if (!b) return;
+  const r = rec(sel), act = b.dataset.act, wasEarned = earnedPack(mondayOf(sel));
+  if (act === 'fill') {
+    const blk = b.closest('[data-ex]');
+    blk.querySelectorAll('[data-set],[data-kg]').forEach(i => { if (i.value === '') i.value = i.placeholder; });
+    saveEx(blk); save(); refresh();
+    return;
+  }
+  if (act === 'w') r.w = b.dataset.v;
+  else if (act === 'done') r.done = !r.done;
+  else if (act === 'move') r.w = missingWorkout(sel);
+  else if (act === 'unmove') { r.w = null; r.done = false; }
+  else if (act === 'addwalk') r.walk = r.walk || { min: null, brisk: true };
+  save(); render();
+  if (act === 'addwalk') { const i = document.querySelector('[data-walk-min]'); if (i) i.focus(); }
+  if (act === 'done' && r.done) {
+    celebrateWorkout();
+    afterEdit(wasEarned); // its toast replaces the workout one
+  }
+});
+
+function onEdit(ev) {
+  const t = ev.target, r = rec(sel), blk = t.closest('[data-ex]'), wasEarned = earnedPack(mondayOf(sel));
+  if (blk) saveEx(blk);
+  else if (t.matches('[data-walk-min],[data-walk-brisk]')) {
+    const w = t.closest('[data-walk]'), m = w.querySelector('[data-walk-min]').value;
+    r.walk = { min: m === '' ? null : Math.max(0, Math.round(+m)), brisk: w.querySelector('[data-walk-brisk]').checked };
+  }
+  else if (t.matches('[data-flag]')) r[t.dataset.flag] = t.checked;
+  else if (t.matches('[data-note]')) r.note = t.value;
+  else return;
+  save(); refresh();
+  // Walks earn the pack too; wait for "change" so typing "3" on the way to "30" doesn't count.
+  if (ev.type === 'change') afterEdit(wasEarnedAtFocus ?? wasEarned);
+}
+// The pack state when a walk box was focused, since "input" events already saved by the time "change" fires.
+let wasEarnedAtFocus = null;
+$('day').addEventListener('focusin', ev => {
+  if (ev.target.matches('[data-walk-min]')) wasEarnedAtFocus = earnedPack(mondayOf(sel));
+});
+$('day').addEventListener('focusout', () => { setTimeout(() => { wasEarnedAtFocus = null; }, 0); });
+$('day').addEventListener('input', onEdit);
+$('day').addEventListener('change', onEdit);
+
+$('pack').addEventListener('click', ev => {
+  if (!ev.target.closest('[data-act="open"]')) return;
+  db.packs[mondayOf(sel)] = { opened: true, at: todayStr(), pull: '' };
+  save(); renderPack();
+  const i = $('pack').querySelector('[data-pull]'); if (i) i.focus();
+});
+// Best pull: whatever is typed is saved as plain text; picking a match also saves the card (and its image).
+let found = [], active = -1, searchTimer = 0, searchCtl = null;
+
+function setMsg(t) { const m = $('pullMsg'); if (m) m.textContent = t; }
+function closeList() {
+  const list = $('pullList'), input = $('pullInput');
+  found = []; active = -1;
+  if (list) { list.hidden = true; list.innerHTML = ''; }
+  if (input) { input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+}
+function showList(cards) {
+  const list = $('pullList'), input = $('pullInput');
+  if (!list || !input) return;
+  found = cards; active = -1;
+  input.removeAttribute('aria-activedescendant');
+  list.innerHTML = cards.map((c, i) => {
+    const img = cardImg(c);
+    return `<li role="option" id="pullOpt${i}" data-i="${i}" aria-selected="false">`
+      + (img ? `<img class="thumb" src="${esc(img)}/low.webp" alt="" loading="lazy">` : '<span class="thumb"></span>')
+      + `<div><b>${esc(c.name)}</b><small>${esc(c.set)} · #${esc(c.num)}</small></div></li>`;
+  }).join('');
+  list.hidden = !cards.length;
+  input.setAttribute('aria-expanded', String(!!cards.length));
+}
+function setActive(i) {
+  const list = $('pullList'), input = $('pullInput');
+  if (!found.length || !list) return;
+  active = (i + found.length) % found.length;
+  list.querySelectorAll('[role=option]').forEach((li, j) => li.setAttribute('aria-selected', String(j === active)));
+  const li = $('pullOpt' + active);
+  input.setAttribute('aria-activedescendant', li.id);
+  li.scrollIntoView({ block: 'nearest' });
+}
+function pickCard(c) {
+  const mon = mondayOf(sel), p = db.packs[mon];
+  p.card = { id: c.id, name: c.name, set: c.set, num: c.num, img: cardImg(c) };
+  p.pull = cardLabel(c);
+  delete p.fx;
+  save(); closeList(); renderPack();
+  detailTried.delete(c.id);
+  ensureDetails(mon);
+}
+async function runSearch(q) {
+  if (searchCtl) searchCtl.abort();
+  const ctl = searchCtl = new AbortController();
+  setMsg('Searching…');
+  try {
+    const cards = await searchCards(q, ctl.signal);
+    const input = $('pullInput');
+    if (ctl !== searchCtl || !input || input.value.trim() !== q) return; // a newer search, or the pack changed
+    showList(cards);
+    setMsg(cards.length ? '' : 'No cards match. What you typed is still saved.');
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    closeList();
+    setMsg("Couldn't reach the card database. What you typed is still saved.");
+  }
+}
+
+$('pack').addEventListener('input', ev => {
+  if (!ev.target.matches('[data-pull]')) return;
+  const p = db.packs[mondayOf(sel)], v = ev.target.value;
+  p.pull = v;
+  if (p.card && v !== cardLabel(p.card)) {
+    delete p.card;
+    delete p.fx;
+    $('pack').querySelector('.pack-art').innerHTML = packArt(mondayOf(sel));
+    $('pullHint').textContent = 'Search below for the best card you pulled.';
+  }
+  save();
+  clearTimeout(searchTimer);
+  const q = v.trim();
+  if (q.length < 2) { if (searchCtl) searchCtl.abort(); closeList(); setMsg(''); return; }
+  searchTimer = setTimeout(() => runSearch(q), 300);
+});
+$('pack').addEventListener('keydown', ev => {
+  if (!ev.target.matches('[data-pull]')) return;
+  const open = found.length && !$('pullList').hidden;
+  if (ev.key === 'ArrowDown' && open) { ev.preventDefault(); setActive(active + 1); }
+  else if (ev.key === 'ArrowUp' && open) { ev.preventDefault(); setActive(active - 1); }
+  else if (ev.key === 'Enter' && open && active >= 0) { ev.preventDefault(); pickCard(found[active]); }
+  else if (ev.key === 'Escape' && open) { ev.preventDefault(); closeList(); }
+});
+// mousedown keeps focus in the box so the list doesn't close before the click lands.
+$('pack').addEventListener('mousedown', ev => { if (ev.target.closest('#pullList')) ev.preventDefault(); });
+$('pack').addEventListener('click', ev => {
+  const li = ev.target.closest('#pullList [data-i]');
+  if (li) pickCard(found[+li.dataset.i]);
+});
+$('pack').addEventListener('focusout', ev => { if (ev.target.matches('[data-pull]')) closeList(); });
+$('pack').addEventListener('focusin', ev => {
+  const q = ev.target.matches('[data-pull]') ? ev.target.value.trim() : '';
+  // Reopen the matches when coming back to a half-typed search (not after a card was picked).
+  if (q.length >= 2 && !db.packs[mondayOf(sel)].card) runSearch(q);
+});
+
+$('strip').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-date]');
+  if (b) { sel = b.dataset.date; render(); }
+});
+$('prevWeek').onclick = () => { sel = addDays(sel, -7); render(); };
+$('nextWeek').onclick = () => { sel = addDays(sel, 7); render(); };
+$('todayBtn').onclick = () => { sel = todayStr(); render(); };
+
+$('startDate').onchange = e => {
+  if (!isDate(e.target.value)) return;
+  db.start = mondayOf(e.target.value);
+  save(); render();
+};
+$('themeSel').onchange = e => {
+  db.theme = e.target.value === 'classic' ? 'classic' : 'pull';
+  save(); applyTypeTheme();
+  if (view === 'log') renderPack();
+};
+$('usualKg').onchange = e => {
+  const v = parseKg(e.target.value);
+  if (v != null) db.kg = v;
+  save(); render();
+};
+$('exportBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+  a.download = `workout-log-backup-${todayStr()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const v = JSON.parse(await f.text());
+    if (!v || typeof v.days !== 'object') throw new Error('not a backup');
+    if (!confirm('Replace the log in this browser with this backup?')) return;
+    db = normalize(v); save();
+    view = null; route();
+  } catch (_) {
+    alert("That file doesn't look like a workout-log backup.");
+  }
+};
+
+route();
+// Cards picked before rarity and type were saved: fetch those once so the foil and page colors are right.
+openedPacks().forEach(ensureDetails);
+})();
+</script>
+</body>
+</html>
