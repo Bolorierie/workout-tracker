@@ -2,7 +2,7 @@
 
 A single-page tracker for a home strength plan: two alternating dumbbell workouts (A and B), office-day walks, sleep and mobility, with a Pokémon card pack as the weekly reward.
 
-Open `index.html` in a browser. There is no build step and no server.
+Open `workout-tracker.html` in a browser. There is no build step and no server.
 
 ## What it does
 
