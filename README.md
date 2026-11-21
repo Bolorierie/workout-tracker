@@ -8,7 +8,7 @@ Open `index.html` in a browser. There is no build step and no server.
 
 - **Log:** a day-by-day view of the week. Each exercise shows last session's numbers and today's targets (double progression: same weight, one more rep on the weakest set, then harder once every set hits the top of the range).
 - **This week:** strength workouts, walks of 20+ minutes, brisk walking minutes and nights of 7+ hours of sleep.
-- **Weekly pack:** 3 strength workouts and 3 walks earn a pack, which opens on Sunday. The best pull is searched from real cards.
+- **Weekly pack:** 3 strength workouts and 3 walks earn a pack, which can be opened as soon as it's earned. The best pull is searched from real cards.
 - **My pulls:** every pull as a holo card that tilts and shines, with a close-up view and a foil effect matched to the card's rarity.
 - **Colors:** the page accent follows the Pokémon type of the newest colorful pull (or stays classic blue).
 
