@@ -6,7 +6,11 @@ Open `workout-tracker.html` in a browser. There is no build step and no server.
 
 ## What it does
 
-- **Log:** a day-by-day view of the week. Each exercise shows last session's numbers and today's targets (double progression: same weight, one more rep on the weakest set, then harder once every set hits the top of the range).
+- **Log:** a day-by-day view of the week. Each exercise shows the reps to beat, when to stop, and the weight or surface to use.
+- **Muscle plan (from Dec 24, 2026):** two alternating workouts. When every set reaches the top of its range, the app moves that exercise to the next step (heavier backpack, lower push-up surface, new plates). If a step is too heavy, it goes back. It also handles back-to-back days, easy workouts after two drops in a row, and breaks of 14 days or more. Days before that date keep the old workouts.
+- **Body and food:** morning weight, waist and a daily protein target.
+- **Check-ins:** after 4 and 8 weeks, the app checks attendance, progress and weight, and says what to change.
+- **My equipment:** backpack, low step, plates and heavier dumbbells decide which steps you get.
 - **This week:** strength workouts, walks of 20+ minutes, brisk walking minutes and nights of 7+ hours of sleep.
 - **Weekly pack:** 3 strength workouts and 3 walks earn a pack, which can be opened as soon as it's earned. The best pull is searched from real cards.
 - **My pulls:** every pull as a holo card that tilts and shines, with a close-up view and a foil effect matched to the card's rarity.

@@ -92,6 +92,26 @@ h1{margin:4px 0 0;font-size:28px;line-height:1.1;letter-spacing:-.02em}
 .num::-webkit-outer-spin-button,.num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .num::placeholder{color:var(--ink-3);font-weight:500}
 .num.hit{border-color:var(--good);background:var(--good-soft)}
+.ex-n{display:inline-block;min-width:22px;margin-right:6px;color:var(--ink-3);font-size:13px;font-weight:700}
+.ex-stop{margin:0;font-size:13.5px;font-weight:600}
+.lvl.step{flex:1 1 100%;min-width:0;max-width:100%;margin-right:0}
+.body-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:10px;color:var(--ink-2);font-size:14px}
+.body-row label{display:inline-flex;align-items:center;gap:8px}
+.body-row .num{width:74px;height:40px}
+#setup{border-color:var(--accent)}
+.q{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;margin:0;padding:12px 0;border:0;border-bottom:1px solid var(--line);font-weight:600;font-size:14.5px}
+.q legend{float:left;padding:0}
+.q small{display:block;flex-basis:100%;color:var(--ink-3);font-size:12.5px;font-weight:400}
+.q div{display:flex;gap:16px}
+.q div label{display:inline-flex;align-items:center;gap:6px;min-height:32px;font-weight:500}
+.q input[type=radio]{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.q select{height:42px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.q.row{flex-wrap:nowrap;justify-content:flex-start}
+.safety{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13.5px}
+.older{margin-top:10px;color:var(--ink-2);font-size:13.5px}
+.older summary{cursor:pointer;font-weight:600}
+#check .tip{margin-top:8px}
+.cancel{display:block;min-height:40px;margin:6px auto 0}
 .num:focus,select:focus,textarea:focus,input[type=text]:focus,input[type=date]:focus{outline:2px solid var(--accent);outline-offset:1px}
 .kg{display:inline-flex;align-items:center;gap:5px;margin-right:4px;color:var(--ink-2);font-size:13px}
 .kg .num{width:66px}
@@ -180,7 +200,6 @@ textarea{display:block;width:100%;min-height:60px;margin-top:12px;padding:10px 1
 .settings{display:flex;flex-wrap:wrap;gap:8px 16px;margin-left:auto}
 .settings label{display:inline-flex;align-items:center;gap:8px}
 .settings input{height:38px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-#usualKg{width:64px;text-align:center}
 /* ---------- celebrations ---------- */
 .confetto{position:fixed;z-index:60;width:8px;height:12px;margin:-6px 0 0 -4px;border-radius:2px;pointer-events:none}
 .toast{position:fixed;z-index:70;left:50%;bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);
@@ -418,11 +437,14 @@ textarea{display:block;width:100%;min-height:60px;margin-top:12px;padding:10px 1
     <main class="grid">
       <div class="col-main">
         <nav class="strip" id="strip" aria-label="Days of the week"></nav>
+        <section class="card" id="setup" aria-label="Plan setup" hidden></section>
         <section class="card" id="day" aria-live="off"></section>
       </div>
       <aside class="side">
         <section class="card" id="week"></section>
         <section class="card pack" id="pack"></section>
+        <section class="card" id="body"></section>
+        <section class="card" id="check"></section>
         <section class="card" id="progress"></section>
       </aside>
     </main>
@@ -437,7 +459,7 @@ textarea{display:block;width:100%;min-height:60px;margin-top:12px;padding:10px 1
       <button class="text-btn" id="importBtn">Import backup</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
       <div class="settings">
-        <label>Usual dumbbell <input type="text" inputmode="decimal" id="usualKg"> kg</label>
+        <button class="text-btn" id="kitBtn">My equipment</button>
         <label>Week 1 started <input type="date" id="startDate"></label>
         <label>Colors <select id="themeSel"><option value="pull">From my newest pull</option><option value="classic">Classic blue</option></select></label>
       </div>
@@ -526,10 +548,42 @@ function normalize(v) {
   return {
     start: isDate(v.start) ? mondayOf(v.start) : DEFAULT_START,
     kg: typeof v.kg === 'number' && v.kg >= 0 ? v.kg : DEFAULT_KG,
-    days: v.days && typeof v.days === 'object' ? v.days : {},
-    packs: v.packs && typeof v.packs === 'object' ? v.packs : {},
+    days: normalizeDays(v.days),
+    packs: Object.fromEntries(Object.entries(v.packs && typeof v.packs === 'object' ? v.packs : {}).filter(([k, p]) => isDate(k) && p && typeof p === 'object')),
     theme: v.theme === 'classic' ? 'classic' : 'pull',
+    kit: normalizeKit(v.kit),
+    extra: Object.fromEntries(Object.entries(v.extra && typeof v.extra === 'object' ? v.extra : {}).filter(([, n]) => n === 1 || n === 2)),
+    check: { d1: '2027-01-25', d2: '2027-02-22', ...Object.fromEntries(Object.entries(v.check && typeof v.check === 'object' ? v.check : {}).filter(([k, d]) => ['d1', 'd2', 'done1', 'done2', 'foodAt'].includes(k) ? isDate(d) : k === 'again' ? d === true : k === 'food' && (d === 250 || d === -250))) },
   };
+}
+// Keep only well-formed days, so a damaged or edited backup can't break the page.
+function normalizeDays(days) {
+  const out = {}, num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null), obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  for (const [s, day] of Object.entries(obj(days) ? days : {})) {
+    if (!isDate(s) || !obj(day)) continue;
+    const r = out[s] = { ...day };
+    if ('w' in r && !['A', 'B', null].includes(r.w)) delete r.w;
+    for (const k of ['bw', 'waist']) if (k in r && num(r[k]) == null) delete r[k];
+    if ('note' in r && typeof r.note !== 'string') delete r.note;
+    if ('walk' in r) { if (obj(r.walk)) r.walk = { ...r.walk, min: num(r.walk.min) }; else delete r.walk; }
+    if ('ex' in r) {
+      if (!obj(r.ex)) { delete r.ex; continue; }
+      r.ex = Object.fromEntries(Object.entries(r.ex).filter(([, e]) => obj(e) && Array.isArray(e.reps)).map(([id, e]) => {
+        const x = { ...e, reps: e.reps.map(num) };
+        if ('kg' in x) x.kg = num(x.kg);
+        for (const k of ['lvl', 'step']) if (k in x && typeof x[k] !== 'string') delete x[k];
+        return [id, x];
+      }));
+    }
+  }
+  return out;
+}
+// Answers from the setup card. null means not answered yet.
+function normalizeKit(k) {
+  k = k && typeof k === 'object' ? k : {};
+  const bool = v => (typeof v === 'boolean' ? v : null), num = v => (typeof v === 'number' && v > 0 ? v : null);
+  return { set: k.set === true, pack: bool(k.pack), lowStep: bool(k.lowStep), surface: LEVELS.includes(k.surface) ? k.surface : null,
+    height: num(k.height), noFood: k.noFood === true, plates: k.plates === true, heavy: num(k.heavy) };
 }
 function load() {
   try {
@@ -555,13 +609,12 @@ const rec = s => db.days[s] || (db.days[s] = {});
 // ---------- plan ----------
 const weekNum = s => Math.floor(daysBetween(db.start, mondayOf(s)) / 7) + 1;
 const rotation = n => (n % 2 === 0 ? ['B', 'A', 'B'] : ['A', 'B', 'A']);
-const phase = n => (n <= 2 ? 'Learn the moves' : n <= 4 ? 'Add reps' : n <= 8 ? 'Add weight' : 'Keep climbing');
+const phase = n => (addDays(db.start, n * 7 - 1) >= PLAN2 ? 'Muscle plan' : n <= 2 ? 'Learn the moves' : n <= 4 ? 'Add reps' : n <= 8 ? 'Add weight' : 'Keep climbing');
 
 function planFor(s) {
   const p = { ...SCHED[weekday(s)] };
-  p.w = 'slot' in p ? rotation(weekNum(s))[p.slot] : null;
   const r = peek(s);
-  if (r.w) p.w = r.w;
+  p.w = r.w || ('slot' in p ? (isP2(s) ? (isSession(s) ? letterOf(s) : nextLetter(s)) : rotation(weekNum(s))[p.slot]) : null);
   return p;
 }
 const planLabel = p => (p.w ? 'Lift ' + p.w : p.walk ? 'Walk' : p.label || 'Rest');
@@ -592,6 +645,7 @@ function weekStats(mon) {
 
 // The first scheduled lift of this week that isn't done yet, for "moved a workout here".
 function missingWorkout(s) {
+  if (isP2(s)) return nextLetter(s);
   const mon = mondayOf(s);
   for (const off of LIFT_DAYS) {
     const d = addDays(mon, off);
@@ -603,9 +657,9 @@ function missingWorkout(s) {
 // ---------- progression ----------
 function history(id) {
   return Object.keys(db.days).sort().flatMap(date => {
-    const e = db.days[date].ex && db.days[date].ex[id];
+    const e = db.days[date].w !== null && db.days[date].ex && db.days[date].ex[id];
     if (!e || !Array.isArray(e.reps) || !e.reps.some(v => v != null)) return [];
-    return [{ date, kg: e.kg ?? null, lvl: e.lvl ?? null, nums: e.reps }];
+    return [{ date, kg: e.kg ?? null, lvl: e.lvl ?? null, step: e.step ?? null, nums: e.reps }];
   });
 }
 const lastBefore = (id, s) => history(id).filter(h => h.date < s).pop() || null;
@@ -635,13 +689,444 @@ function target(id, last) {
   return { reps: next, note: null };
 }
 
+// ---------- muscle plan (from Dec 24, 2026) ----------
+// Days before PLAN2 keep the old workouts above, so earlier logs still look the way they were written.
+// Everything below is worked out from the log each time (see replay); only the answers in db.kit are stored.
+const PLAN2 = '2026-12-24';
+const isP2 = s => s >= PLAN2;
+const PAIR = 4.7, ONE = 7.7; // kg: each dumbbell of the pair, or every plate on one handle
+const TOP_CAP = 30;          // more reps than this means the load is too light to count
+// left = clean reps to keep in the tank. allout = last set goes until no clean rep is left (from the 5th session).
+const EX2 = {
+  gobletSquat:   { name: 'Goblet squat', sets: 3, min: 8, max: 20, left: 2, start: [16, 15, 15], cue: 'One dumbbell at each shoulder. Lower for 3 s, as deep as your heels stay down. Breathe out as you stand.' },
+  inclinePushup: { name: 'Push-up', sets: 3, min: 5, max: 12, left: 1, allout: true, start: [12, 12, 12], cue: 'Body straight, chest all the way to the edge, breathe out as you push. A chair or step must stand against a wall.' },
+  oneArmRow:     { name: 'One-arm row', sets: 3, min: 5, max: 20, left: 1, allout: true, per: '/ arm', start: [16, 15, 15], cue: 'Free hand on the sofa, back flat. Pull your elbow to your hip and hold 1 s.' },
+  rdl:           { name: 'Romanian deadlift', sets: 3, min: 8, max: 20, left: 2, start: [16, 15, 15], cue: 'Push your hips back, back flat, weight close to your legs. Breathe out as you stand.' },
+  shoulderPress: { name: 'Shoulder press', sets: 2, min: 5, max: 30, left: 2, start: [17, 17], cue: 'Check the locks first. Ribs down, press straight up, lower slowly.' },
+  bicepsCurl:    { name: 'Dumbbell curl', sets: 3, min: 5, max: 30, left: 1, allout: true, isNew: true, start: [10, 10], cue: 'Elbows stay by your sides, no swinging. Lower for 2 s.' },
+  splitSquat:    { name: 'Bulgarian split squat', sets: 3, min: 8, max: 15, left: 2, per: '/ leg', start: [11, 11, 11], cue: 'Back foot on the sofa. Drop straight down, front heel flat. With a backpack, keep one hand on a wall.' },
+  singleLegRdl:  { name: 'Single-leg Romanian deadlift', sets: 3, min: 8, max: 15, left: 2, per: '/ leg', start: [11, 11, 10], cue: 'One hand on the wall, weight in the other. Hips level, back flat.' },
+  lateralRaise:  { name: 'Lateral raise', sets: 3, min: 8, max: 30, left: 1, allout: true, start: [17, 16], cue: 'Out to shoulder height, soft elbows, no swinging. Lower for 2 s.' },
+  calfRaise:     { name: 'Single-leg calf raise', sets: 3, min: 8, max: 20, left: 1, allout: true, isNew: true, per: '/ leg', start: [10, 10], cue: 'Bottom stair or a thick flat book, hand on the wall. Let the heel drop, lower for 3 s. Both feet down before you step off.' },
+};
+const WORKOUTS2 = {
+  A: ['gobletSquat', 'inclinePushup', 'oneArmRow', 'rdl', 'shoulderPress', 'bicepsCurl'],
+  B: ['splitSquat', 'inclinePushup', 'oneArmRow', 'singleLegRdl', 'lateralRaise', 'calfRaise'],
+};
+const ORDER2 = ['1', '2a', '2b', '3', '4a', '4b']; // a/b pairs share one rest
+const MOVES2 = Object.keys(EX2);
+const LOCK_HOW = 'The lock must screw down fully and not move when you shake it. Check it before every set.';
+const STACK_HOW = `Put the plates from both ${PAIR} kg dumbbells on one handle. ${LOCK_HOW}`;
+const HUG_CUE = 'Hug the backpack to your chest. Lower for 3 s, as deep as your heels stay down. Breathe out as you stand.';
+const FLOOR_CUE = 'Body straight, chest almost to the floor, breathe out as you push.';
+const PACK_HOW = 'Weigh yourself with and without the backpack to get its weight. Pack it tight and check the straps.';
+
+const range = (a, b, by) => { const r = []; for (let v = a; v <= b + 1e-9; v += by) r.push(+v.toFixed(1)); return r; };
+
+// The ordered steps for one exercise with the equipment you own. List order decides what is harder, not the kg number.
+// k = saved id, kg = saved weight (one dumbbell of a pair; the backpack; or everything added when both are used).
+function stepsFor(id, kit = db.kit) {
+  const pack = kit.pack !== false, heavy = kit.heavy >= 10 ? kit.heavy : 0, plates = kit.plates && !heavy;
+  const S = (k, kg, label, more) => ({ k, kg, label, ...(/^(one|arm)7\.7$/.test(k) ? { how: STACK_HOW } : /(6|9)\.7$/.test(k) ? { how: LOCK_HOW } : {}), ...more });
+  const each = kg => S('pair' + kg, kg, `Dumbbells, ${kg} kg in each hand`);
+  const one = kg => S('one' + kg, kg, `One dumbbell, ${kg} kg`);
+  const packs = (list, verb) => list.map(kg => S('bp' + kg, kg, `${verb} ${kg} kg backpack`, { pack: true }));
+  // Heavier dumbbells per hand, once bought.
+  const up = from => (heavy ? range(7.5, heavy, 2.5) : plates ? [6.7, 9.7] : []).filter(kg => kg >= from);
+  const both = (kg, held, what) => S(`bp20+${what}${held}`, kg, `Wear 20 kg backpack + ${what === 'pair' ? `${held} kg in each hand` : `one ${held} kg dumbbell`}`, { pack: true });
+  const light = PAIR + 0.1;
+  switch (id) {
+    case 'gobletSquat': return [each(PAIR), ...(pack
+      ? [...packs(range(12.5, 20, 2.5), 'Hug').map(p => ({ ...p, cue: HUG_CUE })), both(29.4, PAIR, 'pair'), ...(plates ? [both(33.4, 6.7, 'pair'), both(39.4, 9.7, 'pair')] : up(17.5).map(each))]
+      : up(light).map(each))];
+    case 'rdl': return [each(PAIR), ...(pack
+      ? [...packs(range(12.5, 20, 2.5), 'Hold'), S('bp20split', 20, 'Hold 20 kg backpack, one foot half a step back', { pack: true, per: '/ leg' }), ...(heavy ? up(12.5).map(each) : [])]
+      : up(light).map(each))];
+    case 'oneArmRow': return [one(PAIR), ...(pack
+      ? [...packs([6, 7.5, 10, 12.5, 15, 17.5, 20], 'Row'), S('bp20hold', 20, 'Row 20 kg backpack, hold 2 s at the top', { pack: true }), ...up(22.5).map(one)]
+      : heavy ? up(light).map(one) : [one(ONE), ...(plates ? [one(9.7)] : [])])];
+    case 'singleLegRdl': return [one(PAIR), ...(pack
+      ? [...packs([7.5, 10], 'Hold'), S('bp10slow', 10, 'Hold 10 kg backpack, lower for 4 s', { pack: true }), ...up(12.5).map(one)]
+      : heavy ? up(light).map(one) : [one(ONE), ...(plates ? [one(9.7)] : [])])];
+    case 'splitSquat': return [each(PAIR), ...(pack
+      ? [...packs(range(10, 20, 2.5), 'Wear'), both(24.7, PAIR, 'one'), ...(plates ? [both(26.7, 6.7, 'one'), both(29.7, 9.7, 'one')] : up(15).map(each))]
+      : up(light).map(each))];
+    case 'calfRaise': return [S('body', 0, 'Body weight'), one(PAIR), ...(pack
+      ? [...packs(range(10, 20, 2.5), 'Wear'), both(24.7, PAIR, 'one'), ...(plates ? [both(26.7, 6.7, 'one'), both(29.7, 9.7, 'one')] : [])]
+      : up(light).map(one))];
+    case 'shoulderPress':
+    case 'bicepsCurl': {
+      const arm = S('arm' + ONE, ONE, `One arm at a time, ${ONE} kg`, { per: '/ arm' });
+      const first = { ...each(PAIR), max: plates || heavy ? 25 : 30 };
+      const after = heavy ? up(light).map(each) : plates ? [each(6.7), arm, each(9.7)] : [arm];
+      return [first, ...after.map(s => ({ ...s, max: plates || heavy ? 20 : 30 }))];
+    }
+    case 'lateralRaise': return [{ ...each(PAIR), max: plates || heavy ? 25 : 30 },
+      ...(heavy ? up(light).filter(kg => kg <= 10).map(each) : plates ? [each(6.7)] : [S('hold' + PAIR, PAIR, `Dumbbells, ${PAIR} kg each, hold 2 s at the top`)]).map(s => ({ ...s, max: plates || heavy ? 20 : 30 }))];
+    case 'inclinePushup': {
+      const noStep = kit.lowStep === false;
+      return [...LEVELS.filter(l => !(noStep && l === 'Low step')).map(l => S(l, 0, l, noStep && l === 'Sturdy chair' ? { max: 20 } : l === 'Floor' ? { cue: FLOOR_CUE } : {})),
+        ...(pack ? packs(range(5, 20, 2.5), 'Floor, wear').map(p => ({ ...p, cue: FLOOR_CUE })) : [])];
+    }
+  }
+  return [];
+}
+
+const hasReps = e => !!e && Array.isArray(e.reps) && e.reps.some(v => v != null);
+// w === null means the workout was removed from that day; its reps stay saved but don't count.
+const entry = (id, s) => { const r = peek(s), e = r.w === null ? null : (r.ex || {})[id]; return hasReps(e) ? e : null; };
+// Find the step a logged set belongs to. exact is false when that step isn't available any more (equipment changed):
+// then i is the hardest step you still have that isn't heavier, and the reps must not be read as reps on that step.
+function locate(id, e, steps = stepsFor(id)) {
+  let i = steps.findIndex(p => p.k === e.step);
+  if (i >= 0) return { i, exact: true };
+  if (id === 'inclinePushup' && !e.kg) {
+    i = steps.findIndex(p => p.k === e.lvl);
+    if (i >= 0) return { i, exact: true };
+    for (let l = LEVELS.indexOf(e.lvl || e.step); l >= 0 && i < 0; l--) i = steps.findIndex(p => p.k === LEVELS[l]);
+    return { i: Math.max(0, i), exact: false };
+  }
+  if (e.step === 'hold' + PAIR) return { i: Math.min(1, steps.length - 1), exact: false };
+  if (!e.step && e.kg != null) { // logged before this plan: match by weight
+    i = steps.findIndex(p => Math.abs(p.kg - e.kg) <= 0.3);
+    if (i >= 0) return { i, exact: true };
+  }
+  // A backpack's kg is the whole load, but a pair's kg is one dumbbell. For the leg and hip moves, which use both,
+  // count a pair twice. Of steps with the same load, take the first (easiest).
+  const twice = ['gobletSquat', 'rdl', 'splitSquat'].includes(id);
+  const load = (k, kg) => kg * (twice && String(k || '').startsWith('pair') ? 2 : 1), most = load(e.step, e.kg || 0) + 0.6;
+  let best = -1;
+  i = 0;
+  if (e.kg != null) steps.forEach((p, n) => { const kg = load(p.k, p.kg); if (kg <= most && kg > best) { best = kg; i = n; } });
+  return { i, exact: e.kg == null };
+}
+const stepOf = (id, e, steps) => locate(id, e, steps).i;
+// Look up a saved step, even if that equipment is no longer ticked.
+function stepInfo(id, k) {
+  for (const kit of [db.kit, { plates: true }, { pack: false, plates: true }, { pack: false }, { heavy: 60 }, { pack: false, heavy: 60 }, {}]) {
+    const p = stepsFor(id, kit).find(q => q.k === k);
+    if (p) return p;
+  }
+  return null;
+}
+const stepLabel = (id, k) => (stepInfo(id, k) || {}).label || null;
+const isSession = s => !!peek(s).done || Object.keys(peek(s).ex || {}).some(id => entry(id, s));
+const sessionsBefore = s => Object.keys(db.days).filter(d => d < s && isSession(d)).sort();
+const topAt = (id, steps, i, raise) => (i >= steps.length - 1 ? TOP_CAP : Math.min(TOP_CAP, (steps[i].max || EX2[id].max) + (raise[steps[i].k] || 0)));
+// Average change in reps per set, using only the sets logged both times.
+function avgChange(a, b, sets = 99) {
+  const d = a.flatMap((v, i) => (i < sets && v != null && b[i] != null ? [b[i] - v] : []));
+  return d.length ? d.reduce((x, y) => x + y, 0) / d.length : 0;
+}
+
+// Walk through every session of this plan before day s and work out where each exercise stands.
+function replay(s) {
+  const st = {}, all = sessionsBefore(s);
+  for (const id of MOVES2) {
+    const steps = stepsFor(id), x = EX2[id];
+    const old = all.filter(d => !isP2(d) && entry(id, d)).pop();
+    let idx = old ? stepOf(id, entry(id, old), steps) : 0, start = old ? entry(id, old).reps : x.start;
+    if (id === 'inclinePushup') {
+      // The old app kept the menu on the chair after 12 · 12 · 12, so ask which surface was really used.
+      const surface = db.kit.surface || 'Sturdy chair';
+      idx = steps.findIndex(p => p.k === surface);
+      start = [6, 6, 6];
+      if (idx < 0 || surface === 'Sturdy chair') { idx = steps.findIndex(p => p.k === 'Sturdy chair'); start = x.start; }
+    }
+    st[id] = { steps, idx, startIdx: idx, start, byStep: {}, raise: {}, first: null, last: null, any: null, why: null };
+  }
+  let n = 0, downs = 0, easyLeft = 0, prev = all.filter(d => !isP2(d)).pop() || null;
+  for (const d of all.filter(isP2)) {
+    n++;
+    const easy = easyLeft > 0, gap = prev && daysBetween(prev, d) >= 14;
+    let same = 0, down = 0;
+    for (const id of MOVES2) {
+      const e = entry(id, d), t = st[id], x = EX2[id];
+      if (!e) continue;
+      const { i, exact } = locate(id, e, t.steps), k = t.steps[i].k;
+      if (exact) t.any = { i, reps: e.reps };
+      if (easy || entry(id, addDays(d, -1)) || (x.isNew && n <= 4)) continue; // not a normal session: decides nothing
+      if (!exact) { t.idx = i; t.why = null; continue; }
+      const was = t.last, got = e.reps.filter(v => v != null), top = topAt(id, t.steps, i, t.raise);
+      if (was && was.i === i && !gap) { same++; if (avgChange(was.reps, e.reps) <= -1) down++; }
+      let failed = false;
+      t.why = null;
+      t.idx = i;
+      if (was && i > was.i && !t.byStep[k] && e.reps[0] != null && e.reps[0] < x.min && topAt(id, t.steps, was.i, t.raise) < TOP_CAP) {
+        failed = true;
+        const done = was.reps.filter(v => v != null), oldTop = topAt(id, t.steps, was.i, t.raise);
+        if (i > was.i + 1 && done.length >= 2 && done.every(v => v >= oldTop)) { t.idx = was.i + 1; t.why = 'up'; } // new equipment fills the gap
+        else {
+          const b = t.steps[was.i].k;
+          t.raise[b] = (t.raise[b] || 0) + 3;
+          t.idx = was.i; t.why = 'back';
+        }
+      } else if (i < t.steps.length - 1 && ((got.length >= 2 && got.every(v => v >= top)) || got.some(v => v >= TOP_CAP))) {
+        t.idx = i + 1; t.why = 'up';
+      }
+      // A failed first try leaves no numbers behind, so the step counts as new next time.
+      if (failed) delete t.byStep[k]; else t.byStep[k] = e.reps;
+      t.last = { i, reps: e.reps, date: d };
+      t.first = t.first || t.last;
+    }
+    if (easy) easyLeft--;
+    else {
+      downs = down >= 2 && down >= same / 2 ? downs + 1 : 0;
+      if (downs >= 2) { easyLeft = 3; downs = 0; }
+    }
+    prev = d;
+  }
+  const until = s > todayStr() ? todayStr() : s; // looking ahead isn't a break
+  return { st, n: n + 1, easy: easyLeft > 0, rested: prev ? daysBetween(prev, until) >= 14 : false };
+}
+
+// What to show for one exercise on day s: step, sets, the numbers to beat, and when to stop.
+function todayFor(id, s, R = replay(s)) {
+  const x = EX2[id], t = R.st[id], y = entry(id, addDays(s, -1)), logged = (peek(s).ex || {})[id];
+  const fresh = x.isNew && R.n <= 4, easy = R.easy || fresh;
+  const yAt = y && locate(id, y, t.steps), hold = R.easy && t.why === 'up' && t.last; // no heavier step in an easy workout
+  const want = y ? yAt.i : hold ? t.last.i : t.idx;
+  const i = logged ? stepOf(id, logged, t.steps) : want, k = t.steps[i].k;
+  const sets = easy ? 2 : Math.min(4, x.sets + (db.extra[id] || 0));
+  const ref = (y && yAt.exact && i === want && y.reps) || t.byStep[k] || (t.any && t.any.i === i && t.any.reps) || (i === t.startIdx && !t.last && t.start) || null;
+  const unproven = ref && ref === t.start && (x.isNew ? 'Start around' : id === 'inclinePushup' ? 'Your best so far' : null);
+  const mode = !ref ? 'new' : fresh ? 'start' : y ? 'match' : R.easy ? 'easy' : 'beat';
+  const tail = ref && ref.filter(v => v != null).pop();
+  const goals = Array.from({ length: sets }, (_, j) => (ref ? Math.min(TOP_CAP, Math.max(1, (j < ref.length ? ref[j] ?? x.min : tail) - (R.rested ? 2 : 0))) : x.min));
+  const allout = x.allout && R.n >= 5 && !easy && !y;
+  const stop = easy ? 'Stop with 3 clean reps left.' : y ? 'You did this yesterday, so don’t push for more. Stop with 1–2 clean reps left.'
+    : allout ? `Stop with ${x.left} clean rep left. Last set: keep going until no clean rep is left.`
+    : `Stop with ${x.left} clean rep${x.left > 1 ? 's' : ''} left.`;
+  return { x, t, i, unproven, sets, goals, mode, stop, step: t.steps[i], top: topAt(id, t.steps, i, t.raise), why: i === want && !y && !hold ? t.why : null,
+    finished: mode === 'beat' && i === t.steps.length - 1 && goals.every(g => g >= TOP_CAP) };
+}
+
+// Workouts simply alternate: each one is the opposite of the last one logged, so a missed day never repeats a workout.
+const flip = w => (w === 'A' ? 'B' : 'A');
+function letterOf(d) {
+  const r = peek(d);
+  if (r.w) return r.w;
+  if (!isP2(d)) return planFor(d).w || 'A';
+  const ids = Object.keys(r.ex || {}).filter(id => entry(id, d));
+  return ['A', 'B'].find(w => ids.some(id => WORKOUTS2[w].includes(id) && !WORKOUTS2[flip(w)].includes(id))) || nextLetter(d);
+}
+function nextLetter(s) {
+  const last = sessionsBefore(s).pop(), t = todayStr();
+  let w = last ? flip(letterOf(last)) : 'A';
+  // Planned lifts between now and a future day are assumed to happen.
+  for (let d = last && addDays(last, 1) > t ? addDays(last, 1) : t; d < s; d = addDays(d, 1)) {
+    if (LIFT_DAYS.includes(weekday(d)) && !isSession(d)) w = flip(w);
+  }
+  return w;
+}
+
+function exBlock2(id, s, R, n) {
+  const v = todayFor(id, s, R), { x, t } = v, e = (peek(s).ex || {})[id] || {}, per = v.step.per || x.per;
+  const plus = (v.mode === 'beat' || v.mode === 'new') && !v.finished ? '+' : '';
+  const gone = e.step && !t.steps.some(p => p.k === e.step) ? stepLabel(id, e.step) || 'Earlier equipment' : null;
+  const hint = v.mode === 'new' ? `New step. Aim for at least <b>${x.min}</b> clean reps a set.`
+    : v.finished ? 'This is the last step. Keep 30 clean reps and lower more slowly, or add equipment under My equipment.'
+    : v.mode === 'start' ? `${v.unproven || 'Last time'}: <b>${v.goals.join(' · ')}</b>`
+    : `${v.mode === 'beat' ? (R.rested ? 'After your break, start from' : v.unproven || 'Last time') : v.mode === 'match' ? 'Yesterday' : 'Easy week. Usual reps'}: <b>${v.goals.join(' · ')}</b>${v.mode === 'beat' ? '<span>Try to beat it.</span>' : ''}`;
+  let note = '';
+  if (v.why === 'up') note = `<p class="ex-note up">You reached the top, so this gets harder: ${esc(v.step.label)}.${v.step.pack ? ' ' + PACK_HOW : ''}</p>`;
+  else if (v.why === 'back') note = `<p class="ex-note">That step was a bit too heavy. Build to ${v.top} reps here first, then try again.</p>`;
+  else if (x.isNew && R.n <= 4) note = `<p class="ex-note">New exercise. Two easy sets until your 5th workout.</p>`;
+  const count = Math.max(v.sets, (e.reps || []).length);
+  const boxes = Array.from({ length: count }, (_, i) => {
+    const val = (e.reps || [])[i] ?? '', goal = v.goals[i] ?? v.goals[v.goals.length - 1], need = v.mode === 'beat' && goal < TOP_CAP ? goal + 1 : goal;
+    return `<input class="num${val !== '' && +val >= need ? ' hit' : ''}" type="number" inputmode="numeric" min="0" max="999" data-set="${i}" data-need="${need}" value="${esc(val)}" placeholder="${goal}${goal < TOP_CAP ? plus : ''}" aria-label="${x.name}, set ${i + 1}, reps">`;
+  }).join('');
+  return `<div class="ex" data-ex="${id}" data-p2>
+    <div class="ex-top"><span class="ex-name"><span class="ex-n">${n}</span>${x.name}</span><span class="ex-scheme">${v.sets} × ${x.min}–${v.top}${per ? ' ' + per : ''}</span></div>
+    <div class="ex-cue">${v.step.cue || x.cue}${v.step.how ? ' ' + v.step.how : ''}</div>
+    <p class="ex-hint">${hint}</p>${note}
+    <p class="ex-stop">${v.stop}</p>
+    <div class="ex-inputs"><select class="lvl step" data-step aria-label="${x.name}, weight or surface">${gone ? `<option value="${esc(e.step)}" selected>${esc(gone)}</option>` : ''}${t.steps.map((p, j) => `<option value="${esc(p.k)}"${!gone && j === v.i ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}</select>${boxes}</div>
+  </div>`;
+}
+
+// ---------- body, food and check-ins ----------
+const bodyKg = s => { const v = peek(s).bw; return typeof v === 'number' && v > 0 ? v : null; };
+const waistOf = s => { const v = peek(s).waist; return typeof v === 'number' && v > 0 ? v : null; };
+function avgKg(from, to) {
+  const v = Object.keys(db.days).filter(d => d >= from && d <= to).map(bodyKg).filter(k => k != null);
+  return { n: v.length, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null };
+}
+const bmi = kg => (db.kit.height && kg ? kg / (db.kit.height / 100) ** 2 : null);
+const FOOD_DAY = '2027-01-11'; // first normal week after the holidays is over
+const checkDays = () => [db.check.d1, db.check.d2];
+const PHOTO_DAYS = () => ['2026-12-28', ...checkDays(), addDays(db.check.d2, 28)];
+const WAIST_DAYS = () => [FOOD_DAY, ...checkDays()];
+const PATH = {
+  gain: 'Gain path: eat about 250 kcal a day more, such as a glass of milk and a banana. Aim to gain 0.25–0.5% of your weight a week.',
+  steady: 'Steady path: no extra food beyond your protein. Keep your weight about the same.',
+};
+const waistDays = () => Object.keys(db.days).sort().filter(d => waistOf(d));
+// The waist reading that sets the food path: the first from Jan 11 on, or else the latest before it.
+const pathWaist = () => waistDays().find(d => d >= FOOD_DAY) || waistDays().pop() || null;
+function foodPath() {
+  const day = pathWaist(), h = db.kit.height, b = bmi(avgKg(addDays(todayStr(), -13), todayStr()).avg);
+  return day && h && !(b >= 35) && waistOf(day) / h < 0.5 ? 'gain' : 'steady';
+}
+function foodLine(t) {
+  if (t < FOOD_DAY) return `Eat normally for now. On ${fmt(FOOD_DAY, SHORT)} your waist and height decide if you should eat more.`;
+  const which = db.check.done1 ? 1 : 0;
+  if (!db.check.done2 && t >= checkDays()[which] && checkIn(which).food) return 'Your check-in below has your next food step.';
+  if (db.check.food && db.check.foodAt) return `Since your ${fmt(db.check.foodAt, SHORT)} check-in: eat about 250 kcal a day ${db.check.food > 0 ? 'more' : 'less'} than you did before that day.`;
+  const need = [pathWaist() ? '' : 'log your waist on the day card', db.kit.height ? '' : 'add your height under My equipment'].filter(Boolean).join(' and ');
+  return need ? `To see if you should eat more, ${need}. Until then: no extra food beyond your protein.` : PATH[foodPath()];
+}
+
+function renderBody() {
+  const t = todayStr(), now = avgKg(addDays(t, -6), t), before = avgKg(addDays(t, -13), addDays(t, -7));
+  const latest = Object.keys(db.days).sort().filter(d => bodyKg(d)).pop(), kg = now.avg || (latest ? bodyKg(latest) : null);
+  let h = '<h2>Body and food</h2>';
+  if (db.kit.noFood) { $('body').innerHTML = h + '<p class="muted">Weight and food tips are off. You can turn them on under My equipment.</p>'; return; }
+  const week = avgKg(mondayOf(t), t).n;
+  if (!kg) h += '<p class="muted">Log your weight 3 mornings a week, after the toilet and before food. Your daily protein target shows up here.</p>';
+  else {
+    const pts = Object.keys(db.days).sort().map(bodyKg).filter(v => v != null).slice(-20);
+    const diff = now.n && before.n ? now.avg - before.avg : null;
+    h += `<ul class="prog"><li><div><b>${kg.toFixed(1)} kg</b><span>${now.n ? `${now.n > 1 ? `average of ${now.n} weigh-ins` : '1 weigh-in'} in the last 7 days` : `last weighed ${fmt(latest, SHORT)}`}</span>`
+      + (diff != null ? `<small>${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(1)} kg from the 7 days before</small>` : '') + `</div>${spark(pts)}</li>`;
+    const ws = waistDays();
+    if (ws.length) h += `<li><div><b>${waistOf(ws[ws.length - 1])} cm waist</b><span>${fmt(ws[ws.length - 1], SHORT)}${ws.length > 1 ? `, first ${waistOf(ws[0])} cm` : ''}</span></div>${spark(ws.map(waistOf))}</li>`;
+    h += '</ul>';
+    if (week < 3) h += `<p class="muted small">${week} of 3 weigh-ins this week. Morning, after the toilet, before food.${mondayOf(t) === '2027-01-04' ? ' This week sets your starting weight.' : ''}</p>`;
+    {
+      const b = bmi(kg), base = b > 30 ? 30 * (db.kit.height / 100) ** 2 : kg;
+      h += `<div class="stat"><div class="stat-top"><span>Protein a day</span><b>${Math.round(base * 1.6)} g<small> up to ${Math.round(base * 2.2)} g</small></b></div></div>
+        <p class="muted small">About ${Math.round(base * 0.4)} g at each of 4 meals. 25 g is 4 eggs, 100 g of cooked meat or fish, or 3 glasses of milk.</p>`;
+    }
+  }
+  h += `<p class="muted small">${foodLine(t)}</p>`;
+  $('body').innerHTML = h;
+}
+
+const liftsBetween = (from, to) => Object.keys(db.days).filter(d => d >= from && d <= to && isSession(d)).length;
+function improvedMoves(s) {
+  const { st } = replay(s);
+  return MOVES2.map(id => {
+    const { first, last, steps } = st[id];
+    const later = !!last && last.i > first.i;
+    return { id, later, ok: later || (!!last && avgChange(first.reps, last.reps, EX2[id].sets) >= 1), atEnd: !!last && last.i === steps.length - 1 };
+  });
+}
+// One more set for each listed exercise, within 4 sets an exercise and 2 extra sets a workout.
+function withExtra(ids) {
+  const extra = { ...db.extra }, used = w => WORKOUTS2[w].reduce((n, id) => n + (extra[id] || 0), 0), added = [];
+  for (const id of ids) {
+    if (EX2[id].sets + (extra[id] || 0) >= 4 || ['A', 'B'].some(w => WORKOUTS2[w].includes(id) && used(w) >= 2)) continue;
+    extra[id] = (extra[id] || 0) + 1; added.push(id);
+  }
+  return { extra, added };
+}
+const names = ids => ids.map(id => EX2[id].name).join(', ');
+// The rows of a check-in. which: 0 = after 4 weeks, 1 = after 8 weeks.
+function checkIn(which) {
+  const day = checkDays()[which], long = which && !db.check.again; // a repeated check looks at the last 4 weeks only
+  const span = long ? 56 : 28, need = long ? 20 : 10, total = long ? 24 : 12;
+  const lifts = liftsBetween(addDays(day, -span), addDays(day, -1));
+  const rows = [{ label: 'Workouts done', val: `${lifts} / ${total}`, ok: lifts >= need }];
+  if (lifts < need) return { rows, retry: true, tips: ['Change nothing else. Get the workouts in first, then check again in 4 weeks.'], extra: null, food: null };
+  const m = improvedMoves(day), good = m.filter(v => v.ok).length, later = m.filter(v => v.later).length, tips = [];
+  let food = null;
+  const ok = which ? good >= 8 && later >= 5 : good >= 7;
+  rows.push({ label: 'Exercises improved', val: `${good} / 10`, ok: good >= (which ? 8 : 7) });
+  if (which) rows.push({ label: 'On a harder step', val: `${later} / 10, aim for 5`, ok: later >= 5 });
+  let more = [];
+  if (!ok) {
+    const stuck = m.filter(v => !v.ok), end = which ? stuck.filter(v => v.atEnd).map(v => v.id) : [];
+    const small = end.filter(id => ['shoulderPress', 'bicepsCurl', 'lateralRaise'].includes(id)), big = end.filter(id => ['oneArmRow', 'rdl', 'singleLegRdl'].includes(id));
+    if (small.length && !db.kit.plates && !db.kit.heavy) tips.push(`Time to buy four 2.5 kg plates, for: ${names(small)}.`);
+    if (big.length && !db.kit.heavy) tips.push(`Time for heavier dumbbells, 20 kg or more per hand, for: ${names(big)}.`);
+    more = stuck.map(v => v.id).filter(id => !small.includes(id) && !big.includes(id));
+  } else if (!which) more = ['shoulderPress', 'calfRaise'];
+  const plan = withExtra(more);
+  if (which && later < 5) tips.push('Push each set closer to its stop point, so you reach the harder steps sooner.');
+  if (plan.added.length) tips.push(`Add 1 set to: ${names(plan.added)}.`);
+
+  if (!db.kit.noFood) {
+    const a = which ? avgKg(addDays(day, -35), addDays(day, -29)) : avgKg(addDays(day, -21), addDays(day, -15)), b = avgKg(addDays(day, -7), addDays(day, -1));
+    const path = foodPath(), canCut = bmi(b.avg) >= 20;
+    const tooFast = () => {
+      if (canCut) { food = -250; tips.push('Eat about 250 kcal a day less.'); }
+      else tips.push(db.kit.height ? 'Do not eat less: your weight is on the low side for your height.' : 'Your weight or waist is rising faster than planned. Add your height under My equipment to get food advice.');
+    };
+    if (a.n < 3 || b.n < 3) {
+      rows.push({ label: 'Weight', val: 'Not enough weigh-ins', ok: null });
+      tips.push('Weigh yourself 3 mornings a week, so the next check can use it.');
+    }
+    else {
+      const pct = (b.avg - a.avg) / a.avg * 100, rate = which ? pct / 4 : pct;
+      const lo = which ? (path === 'gain' ? 0.25 : -0.25) : -1, hi = which ? (path === 'gain' ? 0.5 : 0.25) : 1;
+      const fine = rate >= lo && rate <= hi;
+      rows.push({ label: 'Weight', val: `${rate >= 0 ? '+' : '−'}${Math.abs(rate).toFixed(which ? 2 : 1)}%${which ? ' a week' : ''}`, ok: fine });
+      if (rate < lo) { food = 250; tips.push('Eat about 250 kcal a day more.'); }
+      else if (rate > hi && (which || path === 'steady')) tooFast();
+      else if (rate > hi) tips.push('You are gaining faster than planned. Change nothing until the 8-week check.');
+      const w0 = pathWaist(), w1 = waistDays().filter(d => d <= addDays(day, 6)).pop();
+      if (which && fine && w0 && w1 && w1 > w0) {
+        const cm = waistOf(w1) - waistOf(w0);
+        rows.push({ label: 'Waist', val: `${cm >= 0 ? '+' : '−'}${Math.abs(cm).toFixed(1)} cm`, ok: cm <= 2 });
+        if (cm > 2) tooFast();
+      }
+    }
+  }
+  if (!tips.length) tips.push(rows.some(v => v.ok === false) ? 'Keep going, and push each set to its stop point.' : 'All good. Change nothing and keep going.');
+  return { rows, retry: false, tips, extra: plan.added.length ? plan.extra : null, food };
+}
+function renderCheck() {
+  const t = todayStr(), days = checkDays(), which = !db.check.done1 ? 0 : !db.check.done2 ? 1 : 2;
+  let h;
+  if (which === 2) {
+    const end = addDays(db.check.d2, 28);
+    if (db.kit.noFood) h = '<h2>Check-ins done</h2><p class="muted">Keep going. Your workouts keep getting harder as you get stronger.</p>';
+    else h = `<h2>Photo check</h2><p class="muted">${t < end ? `On ${fmt(end, LONG)}, take` : 'Take'} new photos and compare them with your first ones. That is the fairest time to judge the mirror.</p>`;
+  } else if (t < days[which]) {
+    const m = improvedMoves(addDays(t, 1)).filter(v => v.ok).length;
+    h = `<h2>${which ? '8' : '4'}-week check</h2><p class="muted">${fmt(days[which], LONG)}. The app checks your results and tells you what to change.</p>
+      <ul class="req"><li><span>Exercises improved so far</span><b>${m}/10</b></li></ul>`;
+  } else {
+    const c = checkIn(which);
+    h = `<h2>${which ? '8' : '4'}-week check</h2><ul class="req">${c.rows.map(r => `<li class="${r.ok ? 'ok' : ''}"><span>${r.label}</span><b>${r.val}${r.ok == null ? '' : r.ok ? ' ✓' : ' ✗'}</b></li>`).join('')}</ul>
+      ${c.tips.map(x => `<p class="tip">${esc(x)}</p>`).join('')}
+      <button class="primary" data-check="${c.retry ? 'retry' : 'done'}">${c.retry ? 'Check again in 4 weeks' : c.extra ? 'Add the sets and continue' : 'Got it'}</button>`;
+  }
+  $('check').innerHTML = h;
+}
+
+let setupOpen = false;
+function renderSetup() {
+  const k = db.kit, show = setupOpen || !k.set, box = $('setup');
+  box.hidden = !show;
+  if (!show) { box.innerHTML = ''; return; }
+  if ($('setupForm')) return; // keep half-filled answers when the rest of the page redraws
+  const yn = (name, label, v, sub) => `<fieldset class="q"><legend>${label}</legend>${sub ? `<small>${sub}</small>` : ''}<div>`
+    + [['yes', 'Yes', v === true], ['no', 'No', v === false]].map(([a, b, on]) => `<label><input type="radio" name="${name}" value="${a}"${on ? ' checked' : ''} required>${b}</label>`).join('') + '</div></fieldset>';
+  box.innerHTML = `<h2>${k.set ? 'My equipment' : 'Set up your muscle plan'}</h2>
+    <form id="setupForm">
+      ${k.set ? '' : `<div class="safety"><b>Read this first.</b> These sets are harder than before. Ask a doctor first if you have heart, blood pressure, kidney or diabetes problems, an injury, take regular medicine, are pregnant, are under 18, or have fainted in the past year.
+        <b>Stop and call emergency services</b> for chest pain, fainting or severe breathlessness. Stop an exercise if it causes sharp or joint pain. Dark brown urine or severe swelling after a workout needs medical care the same day.</div>`}
+      ${yn('pack', 'Do you have a strong backpack?', k.pack, 'Filled with books, it is your heavier weight.')}
+      ${yn('lowStep', 'Do you have a solid low step, 25–35 cm high?', k.lowStep, 'It must not slide or tip.')}
+      <label class="q">What have you really used for push-ups since Dec 7?<select name="surface">${['Sturdy chair', 'Low step', 'Floor'].map(l => `<option${(k.surface || 'Sturdy chair') === l ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="q">Your height in cm<input class="num" name="height" type="number" inputmode="numeric" min="100" max="230" value="${k.height || ''}"></label>
+      <label class="q row"><input type="checkbox" name="noFood"${k.noFood ? ' checked' : ''}><span>Hide weight, protein and food advice<small>Tick this if you are pregnant, under 18, or have kidney disease or a past eating disorder.</small></span></label>
+      <label class="q row"><input type="checkbox" name="plates"${k.plates ? ' checked' : ''}><span>I bought four 2.5 kg plates<small>The best first buy. Measure your plate hole and bar, check that the lock still closes fully, and check the handle's maximum load.</small></span></label>
+      <label class="q">Heavier dumbbells: most kg per hand<input class="num" name="heavy" type="number" inputmode="decimal" min="10" max="60" step="any" value="${k.heavy || ''}" placeholder="–"><small>Leave empty if you have not bought any.</small></label>
+      <button class="primary" type="submit">${k.set ? 'Save' : 'Start the plan'}</button>
+      ${k.set ? '<button class="link cancel" type="button" data-cancel>Cancel</button>' : ''}
+    </form>`;
+}
+
 // ---------- render: header + strip ----------
 function renderHeader() {
   const mon = mondayOf(sel), n = weekNum(sel);
   $('weekLabel').textContent = n >= 1 ? `Week ${n} · ${phase(n)}` : 'Before week 1';
   $('weekRange').textContent = `${fmt(mon, SHORT)} – ${fmt(addDays(mon, 6), SHORT)}`;
   $('startDate').value = db.start;
-  $('usualKg').value = db.kg;
   $('storageBanner').hidden = storageOK;
   $('pullCount').textContent = openedPacks().length || '';
   $('themeSel').value = db.theme;
@@ -730,6 +1215,9 @@ function checkRow(attr, key, label, sub, on) {
   return `<label class="check-row"><input type="checkbox" ${attr}="${key}"${on ? ' checked' : ''}><span><b>${label}</b><small>${sub}</small></span></label>`;
 }
 
+let waistAsk = null; // day whose waist box was opened by hand
+// From Jan 11 the box also stays open on today's page until there is a first reading.
+const askWaist = s => WAIST_DAYS().includes(s) || peek(s).waist != null || waistAsk === s || (s === todayStr() && s >= FOOD_DAY && !pathWaist());
 function renderDay() {
   const s = sel, p = planFor(s), r = peek(s);
   let h = `<div class="day-head"><div><h2>${fmt(s, LONG)}</h2><div class="chips"><span class="chip">${p.place}</span>`
@@ -741,11 +1229,29 @@ function renderDay() {
   const night = `${fmt(addDays(s, -1), { weekday: 'short' })} night → ${fmt(s, { weekday: 'short' })} morning`;
   h += `<div class="sleep">` + checkRow('data-flag', 'sleep', `Slept 7h+ · ${night}`, "Your plan's #1 priority. Tick it when you wake up.", r.sleep) + `</div>`;
 
+  if (isP2(s)) {
+    const off = db.kit.noFood && r.bw == null && r.waist == null, waist = !off && askWaist(s);
+    if (!off) h += `<div class="body-row"><label>Weight this morning <input class="num" type="number" inputmode="decimal" min="20" max="300" step="0.1" data-bw value="${r.bw ?? ''}" placeholder="–"> kg</label>`
+      + (waist ? `<label>Waist <input class="num" type="number" inputmode="decimal" min="40" max="200" step="0.1" data-waist value="${r.waist ?? ''}" placeholder="–"> cm</label>` : '') + `</div>`;
+    if (waist) h += `<p class="muted small">Waist: halfway between your lowest rib and your hip bone, after a normal breath out. Use the average of 3 readings.</p>`;
+    if (!db.kit.noFood && PHOTO_DAYS().includes(s)) h += `<div class="block"><p class="tip">Photo day: front, side and back, in the same light each time.</p></div>`;
+  }
+
   if (p.rest && !p.w) {
     h += `<div class="block"><p class="lead">${p.label || 'Rest'} day.</p><p class="tip">${p.restNote || "No structured training. A gentle walk is fine, and there's no need to make up missed sessions."}</p></div>`;
   }
 
-  if (p.w) {
+  if (p.w && isP2(s)) {
+    const R = replay(s), ids = WORKOUTS2[p.w];
+    h += `<div class="block"><div class="block-h"><h3>Strength ${p.w}</h3>`
+      + ('slot' in p ? '' : '<button class="link" data-act="unmove">Remove</button>') + `</div>
+      <p class="tip">Warm up 3 min: 10 easy squats, 10 countertop push-ups, 10 dead bugs a side. Rest 90 s between sets. For pairs (2a + 2b, 4a + 4b), do one set of each, then rest 60 s.</p>
+      <p class="tip">Log what you really did, not the number shown. Stop any set at 30 reps. Bad day? Two sets of everything still counts.</p>`
+      + (R.easy ? '<p class="tip">Your reps dropped two workouts in a row, so this one is easy: 2 sets each, 3 clean reps left.</p>' : '')
+      + ids.map((id, i) => exBlock2(id, s, R, ORDER2[i])).join('')
+      + Object.keys(r.ex || {}).filter(id => !ids.includes(id) && entry(id, s)).map(id => (EX2[id] ? exBlock2(id, s, R, '+') : EX[id] ? exBlock(id, s) : '')).join('')
+      + `<button class="primary${r.done ? ' is-done' : ''}" data-act="done">${r.done ? 'Workout done ✓<small>tap to undo</small>' : 'Finish workout'}</button></div>`;
+  } else if (p.w) {
     h += `<div class="block"><div class="block-h"><h3>Strength ${p.w}</h3>`
       + ('slot' in p ? '' : '<button class="link" data-act="unmove">Remove</button>') + `</div>
       <p class="tip">Warm up 5 min: march in place, arm circles, easy squats. Rest 60–90 s between sets. End each set 1–3 reps short of your limit. If the last reps feel easy, keep going.</p>`
@@ -773,6 +1279,7 @@ function renderDay() {
 
   const extras = [];
   if (!p.w) extras.push('<button class="ghost" data-act="move">Moved a workout here? Log strength</button>');
+  if (isP2(s) && !db.kit.noFood && !askWaist(s)) extras.push('<button class="ghost" data-act="waist">Log waist</button>');
   if (!p.walk && !r.walk) extras.push('<button class="ghost" data-act="addwalk">Log a walk</button>');
   if (extras.length) h += `<div class="extras">${extras.join('')}</div>`;
 
@@ -783,7 +1290,7 @@ function renderDay() {
 
 // ---------- render: side ----------
 function renderWeek() {
-  const mon = mondayOf(sel), st = weekStats(mon), rot = rotation(weekNum(sel));
+  const mon = mondayOf(sel), st = weekStats(mon);
   // Each bar starts where it was last drawn for this week, then slides to its new value.
   const row = (label, val, max, unit = '') => {
     const pct = Math.min(100, Math.round(val / max * 100)), key = mon + label, from = barWas.get(key) ?? pct;
@@ -794,7 +1301,7 @@ function renderWeek() {
   requestAnimationFrame(() => requestAnimationFrame(() =>
     $('week').querySelectorAll('[data-to]').forEach(i => { i.style.width = i.dataset.to + '%'; })));
   $('week').innerHTML = `<h2>This week</h2>
-    <p class="muted small">Lifts: ${LIFT_DAYS.map(i => `${DOW[i]} ${rot[SCHED[i].slot]}`).join(' · ')}. Walks on your office days.</p>`
+    <p class="muted small">Lifts: ${LIFT_DAYS.map(i => `${DOW[i]} ${planFor(addDays(mon, i)).w}`).join(' · ')}. Walks on your office days.</p>`
     + row('Strength workouts', st.strength, 3)
     + row('Walks of 20+ min', st.walks, 3)
     + row('Brisk walking', st.brisk, 90, ' min')
@@ -1134,14 +1641,16 @@ function spark(pts) {
 }
 
 function renderProgress() {
-  const rows = Object.keys(EX).map(id => [id, history(id)]).filter(([, h]) => h.length);
+  const rows = [...new Set([...MOVES2, ...Object.keys(EX)])].map(id => [id, history(id)]).filter(([, h]) => h.length);
   if (!rows.length) {
     $('progress').innerHTML = `<h2>Progress</h2><p class="muted">Log your first workout and every exercise shows up here with its trend.</p>`;
     return;
   }
-  $('progress').innerHTML = `<h2>Progress</h2><ul class="prog">${rows.map(([id, h]) => {
-    const x = EX[id], first = h[0], last = h[h.length - 1];
+  const item = ([id, h]) => {
+    const x = { ...EX[id], ...EX2[id] }, first = h[0], last = h[h.length - 1];
     const total = e => e.nums.reduce((a, b) => a + (b || 0), 0);
+    if (id === 'calfRaise' || id === 'bicepsCurl') x.kind = 'kg';
+    const label = e => (EX2[id] && e.step ? stepLabel(id, e.step) : null);
     const score = e => (x.kind === 'kg' && e.kg ? total(e) * e.kg : total(e));
     let delta = `${h.length} session${h.length > 1 ? 's' : ''}`, up = false;
     if (h.length > 1) {
@@ -1152,14 +1661,17 @@ function renderProgress() {
       else if (dr > 0) { delta = `+${dr}${x.kind === 'hold' ? ' s' : ' reps'} since your first session`; up = true; }
     }
     const now = last.nums.map(v => v ?? '–').join(' · ') + (x.kind === 'hold' ? ' s' : '')
-      + (x.kind === 'kg' && last.kg != null ? ` @ ${last.kg} kg` : '') + (x.kind === 'level' && last.lvl ? ` · ${last.lvl}` : '');
+      + (label(last) ? ` · ${label(last)}` : (x.kind === 'kg' && last.kg != null ? ` @ ${last.kg} kg` : '') + (x.kind === 'level' && last.lvl ? ` · ${last.lvl}` : ''));
     return `<li><div><b>${x.name}</b><span>${esc(now)}</span><small class="${up ? 'up' : ''}">${esc(delta)}</small></div>${spark(h.slice(-12).map(score))}</li>`;
-  }).join('')}</ul>`;
+  };
+  const older = rows.filter(([id]) => !EX2[id]);
+  $('progress').innerHTML = `<h2>Progress</h2><ul class="prog">${rows.filter(([id]) => EX2[id]).map(item).join('')}</ul>`
+    + (older.length ? `<details class="older"><summary>Older exercises</summary><ul class="prog">${older.map(item).join('')}</ul></details>` : '');
 }
 
-function renderSide() { renderWeek(); renderPack(); renderProgress(); }
+function renderSide() { renderWeek(); renderPack(); renderBody(); renderCheck(); renderProgress(); }
 function refresh() { renderStrip(); renderSide(); }
-function render() { renderHeader(); renderStrip(); renderDay(); renderSide(); }
+function render() { renderHeader(); renderStrip(); renderSetup(); renderDay(); renderSide(); }
 
 // ---------- celebrations ----------
 const barWas = new Map();
@@ -1194,7 +1706,7 @@ function toast(text, action) {
   if (action) t.querySelector('button').onclick = () => { hideToast(); action.run(); };
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, action ? 5000 : 3000);
+  toastTimer = setTimeout(hideToast, Math.max(action ? 5000 : 3000, text.length * 70));
 }
 function hideToast() { $('toast').classList.remove('show'); }
 
@@ -1223,14 +1735,27 @@ function celebrateWorkout() {
 }
 
 // ---------- events ----------
-function saveEx(blk) {
+function saveEx(blk, picked) {
   const r = rec(sel), sets = [...blk.querySelectorAll('[data-set]')];
   const e = { reps: sets.map(i => (i.value === '' ? null : Math.max(0, Math.round(+i.value)))) };
-  const kg = blk.querySelector('[data-kg]'), lvl = blk.querySelector('[data-lvl]');
+  const kg = blk.querySelector('[data-kg]'), lvl = blk.querySelector('[data-lvl]'), step = blk.querySelector('[data-step]');
+  if (step) {
+    const id = blk.dataset.ex, p = stepInfo(id, step.value), was = (r.ex || {})[id] || {};
+    if (p) Object.assign(e, { step: p.k, kg: p.kg });
+    else for (const k of ['step', 'kg', 'lvl']) if (k in was) e[k] = was[k]; // equipment you no longer have: keep what was saved
+    if (p && id === 'inclinePushup') e.lvl = p.pack ? 'Floor' : p.k;
+    if (was.picked || picked) e.picked = true; // a step chosen by hand stays chosen while the boxes are empty
+    if (r.w === undefined && hasReps(e)) { r.w = planFor(sel).w; r.auto = true; } // keep today's A/B even if an earlier day is filled in later
+  }
   if (kg) e.kg = parseKg(kg.value) ?? parseKg(kg.placeholder);
   if (lvl) e.lvl = lvl.value;
   (r.ex = r.ex || {})[blk.dataset.ex] = e;
-  sets.forEach(i => i.classList.toggle('hit', i.value !== '' && +i.value >= +i.placeholder));
+  if (step) {
+    // Typed and deleted again: leave nothing behind, so the day still follows the plan.
+    if (!hasReps(e) && !e.picked) delete r.ex[blk.dataset.ex];
+    if (r.auto && !r.done && !Object.values(r.ex).some(hasReps)) { delete r.w; delete r.auto; }
+  }
+  sets.forEach(i => i.classList.toggle('hit', i.value !== '' && +i.value >= +(i.dataset.need || i.placeholder)));
 }
 
 $('day').addEventListener('click', ev => {
@@ -1243,22 +1768,45 @@ $('day').addEventListener('click', ev => {
     saveEx(blk); save(); refresh();
     return;
   }
-  if (act === 'w') r.w = b.dataset.v;
-  else if (act === 'done') r.done = !r.done;
+  if (act === 'w') { r.w = b.dataset.v; delete r.auto; }
+  else if (act === 'done') {
+    if (isP2(sel) && r.w === undefined) r.w = planFor(sel).w;
+    r.done = !r.done;
+  }
+  else if (act === 'waist') waistAsk = sel;
   else if (act === 'move') r.w = missingWorkout(sel);
   else if (act === 'unmove') { r.w = null; r.done = false; }
   else if (act === 'addwalk') r.walk = r.walk || { min: null, brisk: true };
   save(); render();
+  if (act === 'waist') document.querySelector('[data-waist]').focus();
   if (act === 'addwalk') { const i = document.querySelector('[data-walk-min]'); if (i) i.focus(); }
   if (act === 'done' && r.done) {
     celebrateWorkout();
-    afterEdit(wasEarned); // its toast replaces the workout one
+    if (!afterEdit(wasEarned) && stoppedAtNumber(sel)) toast('Done! You matched the numbers shown. If you had more in you, go past them next time.');
   }
 });
 
+// Most exercises landed exactly on the number shown: a sign the number, not effort, ended the sets.
+function stoppedAtNumber(s) {
+  if (!isP2(s)) return false;
+  const R = replay(s);
+  if (R.rested || R.easy) return false;
+  return MOVES2.filter(id => {
+    const e = entry(id, s), v = e && todayFor(id, s, R);
+    return e && v.mode === 'beat' && e.reps.every((n, i) => n === v.goals[i]);
+  }).length >= 4;
+}
+
 function onEdit(ev) {
   const t = ev.target, r = rec(sel), blk = t.closest('[data-ex]'), wasEarned = earnedPack(mondayOf(sel));
-  if (blk) saveEx(blk);
+  if (blk) {
+    saveEx(blk, t.matches('[data-step]'));
+    if (t.matches('[data-step]') && ev.type === 'change') { save(); renderDay(); const f = document.querySelector(`[data-ex="${blk.dataset.ex}"] [data-step]`); if (f) f.focus(); }
+  }
+  else if (t.matches('[data-bw],[data-waist]')) {
+    const n = parseKg(t.value), key = t.matches('[data-bw]') ? 'bw' : 'waist';
+    if (n != null && n >= +t.min && n <= +t.max) r[key] = n; else delete r[key];
+  }
   else if (t.matches('[data-walk-min],[data-walk-brisk]')) {
     const w = t.closest('[data-walk]'), m = w.querySelector('[data-walk-min]').value;
     r.walk = { min: m === '' ? null : Math.max(0, Math.round(+m)), brisk: w.querySelector('[data-walk-brisk]').checked };
@@ -1411,11 +1959,42 @@ $('themeSel').onchange = e => {
   save(); applyTypeTheme();
   if (view === 'log') renderPack();
 };
-$('usualKg').onchange = e => {
-  const v = parseKg(e.target.value);
-  if (v != null) db.kg = v;
-  save(); render();
+$('kitBtn').onclick = () => {
+  setupOpen = true;
+  if (view !== 'log') { location.hash = 'log'; route(); }
+  renderSetup();
+  $('setup').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
 };
+function closeSetup() { setupOpen = false; $('setup').innerHTML = ''; }
+$('setup').addEventListener('click', ev => { if (ev.target.closest('[data-cancel]')) { closeSetup(); renderSetup(); } });
+$('setup').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const f = ev.target.elements, num = (v, lo, hi) => { const n = parseKg(v); return n != null && n >= lo && n <= hi ? n : null; };
+  db.kit = { set: true, pack: f.pack.value === 'yes', lowStep: f.lowStep.value === 'yes', surface: f.surface.value,
+    height: num(f.height.value, 100, 230), noFood: f.noFood.checked, plates: f.plates.checked, heavy: num(f.heavy.value, 10, 60) };
+  closeSetup();
+  save(); render();
+  toast('Saved. Your workouts are set.');
+});
+$('check').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-check]');
+  if (!b) return;
+  const which = db.check.done1 ? 1 : 0;
+  if (b.dataset.check === 'retry') {
+    // The 4 weeks start again from this week, not from the missed date.
+    // If this week can't be saved any more, they start next Monday.
+    const t = todayStr(), m = mondayOf(t), next = addDays(m, weekday(t) > 3 && liftsBetween(m, t) < 1 ? 35 : 28);
+    if (which) db.check.again = true;
+    if (!which) db.check.d1 = next;
+    db.check.d2 = which ? next : addDays(next, 28);
+  } else {
+    const c = checkIn(which);
+    if (c.extra) db.extra = c.extra;
+    if (c.food) Object.assign(db.check, { food: c.food, foodAt: todayStr() });
+    db.check[which ? 'done2' : 'done1'] = todayStr();
+  }
+  save(); render();
+});
 $('exportBtn').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
@@ -1431,9 +2010,11 @@ $('importFile').onchange = async e => {
   try {
     const v = JSON.parse(await f.text());
     if (!v || typeof v.days !== 'object') throw new Error('not a backup');
+    if (!Object.keys(normalizeDays(v.days)).length) throw new Error('empty backup');
     if (!confirm('Replace the log in this browser with this backup?')) return;
-    db = normalize(v); save();
-    view = null; route();
+    const prev = db;
+    try { db = normalize(v); setupOpen = false; $('setup').innerHTML = ''; view = null; route(); save(); }
+    catch (e) { db = prev; view = null; route(); throw e; }
   } catch (_) {
     alert("That file doesn't look like a workout-log backup.");
   }
