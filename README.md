@@ -27,6 +27,6 @@ Everything is saved in the browser's local storage, on that device only. Use **E
 
 ## Credits and license
 
-The holo foil and shine styles are adapted from [simeydotme/pokemon-cards-css](https://github.com/simeydotme/pokemon-cards-css), which is licensed under GPL-3.0. If this project is ever shared or published, it must be released under GPL-3.0 as well.
+The holo foil and shine styles are adapted from [simeydotme/pokemon-cards-css](https://github.com/simeydotme/pokemon-cards-css), which is licensed under GPL-3.0. This project is therefore released under GPL-3.0 as well: see [LICENSE](LICENSE).
 
-Pokémon and card images are © Nintendo / Creatures / GAME FREAK / The Pokémon Company. This is a personal, non-commercial project.
+Pokémon and card images are not covered by that license. They are © Nintendo / Creatures / GAME FREAK / The Pokémon Company. This is a personal, non-commercial project.
